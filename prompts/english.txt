@@ -1,5 +1,5 @@
 In {{REF}} ({{TRANS}}), the word "{{WORD}}" appears.
-- What is the exact inflected form of the word used in the verse, and what is its morphological parsing (part of speech, number, and any inflectional ending)?
+- What is the inflected form of the word used in the verse, and what is its morphological parsing (part of speech, number, and any inflectional ending)?
 - What is the lemma (dictionary/base form) of that word?
 - What is the complete etymology of the word, from its earliest attested form to the {{TRANS}} usage?
 - How is this specific inflected form pronounced in US English, and does pronunciation differ from the lemma?
