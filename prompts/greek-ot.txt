@@ -1,0 +1,7 @@
+In {{REF}} (LXX), the {{TRANS}} word "{{WORD}}" is rendered by a Greek word:
+- Which Greek word does the Septuagint use in this verse to render the Hebrew word?  Does it match the Masoretic Hebrew or differ?
+- What is the exact inflected Greek form used there, and what is its full morphological parsing?
+- What is the lemma (dictionary form) of that Greek word?
+- How is the inflected form transliterated and pronounced in English?
+- What do the LXX-appropriate lexicons — LEH (Lust-Eynik-Häuspi-Eber, A Greek-English Lexicon of the Septuagint), BDAG (Bauer-Danker-Arndt-Gingrich), and Thayer's Greek-English Lexicon – say the Greek lemma means, and do any note anything specific about this verse or psalm's usage?
+- How does the Greek rendering's meaning and morphology here shape what the verse says to the believer — and does the LXX's choice of word differ in nuance from the Hebrew original?

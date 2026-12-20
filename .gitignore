@@ -29,6 +29,11 @@ go.work.sum
 # env file
 .env
 
+# API key file
+.parallel-api-key
+/server
+/bible-word
+
 # Editor/IDE
 # .idea/
 # .vscode/

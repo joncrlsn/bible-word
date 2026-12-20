@@ -1,0 +1,7 @@
+In {{REF}} ({{TRANS}}), the word "{{WORD}}" appears.
+- What is the exact inflected form of the word used in the verse, and what is its morphological parsing (part of speech, number, and any inflectional ending)?
+- What is the lemma (dictionary/base form) of that word?
+- What is the complete etymology of the word, from its earliest attested form to the {{TRANS}} usage?
+- How is this specific inflected form pronounced in US English, and does pronunciation differ from the lemma?
+- What do Samuel Johnson's 1755 Dictionary, Noah Webster's 1828 Dictionary, the Oxford English Dictionary (OED), and Black's Law Dictionary say this word means — including its legal and forensic senses and its Early Modern English usage — and do any note anything specific about this verse or its context?
+- How does the word's exact meaning and morphology shape what the verse says to the believer?

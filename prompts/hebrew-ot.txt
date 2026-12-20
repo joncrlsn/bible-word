@@ -1,0 +1,6 @@
+In {{REF}} ({{TRANS}}), the word "{{WORD}}" translates a Hebrew word:
+- What is the exact inflected Hebrew form used there, and what is its full morphological parsing (stem, conjugation, and person/gender/number)?
+- What is the lemma (dictionary form) of that word?
+- How is the inflected form transliterated and pronounced in English?
+- What do the HALOT (Hebrew and Aramaic Lexicon of the Old Testament), BDB (Brown-Driver-Briggs Hebrew and English Lexicon), and Strong's Exhaustive Concordance say the lemma means, and do any note anything specific about this verse's usage?
+- How does the Hebrew word's meaning and morphology here shape what the verse says to the believer?
