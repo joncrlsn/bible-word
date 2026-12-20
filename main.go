@@ -59,6 +59,16 @@ func handleAPIRoutes(prompts *PromptStore, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	// POST /api/v1/prompt
+	if path == "/api/v1/prompt" {
+		if r.Method != http.MethodPost {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		GetPrompt(prompts, w, r)
+		return
+	}
+
 	// POST /api/v1/ask
 	if path == "/api/v1/ask" {
 		if r.Method != http.MethodPost {

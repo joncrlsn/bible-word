@@ -32,12 +32,12 @@ const htmlTemplate = `<!DOCTYPE html>
 		#answer-text h2 { font-size: 1.25em; }
 		#answer-text h3 { font-size: 1.1em; }
 		#answer-text hr { border-color: #334155; margin: 1em 0; }
-		#print-summary { display: none; }
+		#print-summary { font-size: 0.9em; color: #94a3b8; margin-bottom: 1em; }
 		@media print {
 			body.has-result #site-header, body.has-result #form-card, body.has-result #loading,
 			body.has-result #error-message, body.has-result #prompt-section,
 			body.has-result #raw-section, body.has-result #sources-section { display: none !important; }
-			#print-summary { display: block; font-size: 0.9em; color: #334155; margin-bottom: 1em; }
+			#print-summary { font-weight: 600; color: #000; }
 			body { background: #fff; color: #000; }
 			#answer-text, #answer-text p, #answer-text li { color: #000; }
 			#answer-text a { color: #000; }
@@ -51,9 +51,6 @@ const htmlTemplate = `<!DOCTYPE html>
 			<h1 class="text-2xl font-bold">Bible Word Study</h1>
 			<p class="text-slate-400 text-sm">Research any word in any Bible verse — English, Hebrew, or Greek.</p>
 		</div>
-
-		<!-- Print-only summary of the query -->
-		<div id="print-summary"></div>
 
 		<!-- Form -->
 		<div id="form-card" class="bg-slate-900 rounded-lg shadow-lg p-6 mb-6 border border-slate-700">
@@ -103,10 +100,16 @@ const htmlTemplate = `<!DOCTYPE html>
 						<p>The Hebrew and Greek prompts cite standard reference works — lexicons like <strong class="text-slate-300">BDAG</strong> (Bauer-Danker-Arndt-Gingrich), <strong class="text-slate-300">LEH</strong> (Lust-Eynik-Häuspi-Eber's Septuagint lexicon), <strong class="text-slate-300">HALOT</strong> (Hebrew and Aramaic Lexicon of the Old Testament), <strong class="text-slate-300">BDB</strong> (Brown-Driver-Briggs), <strong class="text-slate-300">Strong's Exhaustive Concordance</strong>, and <strong class="text-slate-300">Thayer's</strong> — along with historical dictionaries like Johnson's 1755, Webster's 1828, the Oxford English Dictionary (OED), and Black's Law Dictionary.</p>
 					</div>
 				</details>
-				<button type="submit" id="submit-btn"
-						class="w-full px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-					Ask
-				</button>
+				<div class="flex gap-3">
+					<button type="submit" id="submit-btn"
+							class="flex-1 px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+						Ask Parallel
+					</button>
+					<button type="button" id="google-btn"
+							class="flex-1 px-6 py-3 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+						Ask Google
+					</button>
+				</div>
 			</form>
 		</div>
 
@@ -124,11 +127,12 @@ const htmlTemplate = `<!DOCTYPE html>
 		<!-- Result -->
 		<div id="result" class="hidden">
 			<div class="bg-slate-900 rounded-lg shadow-lg p-6 border border-slate-700">
+				<!-- Print-only summary of the query -->
+				<div id="print-summary"></div>
 				<details id="prompt-section" class="mb-4 hidden">
 					<summary class="text-sm font-medium text-slate-400 cursor-pointer hover:text-slate-200">Prompt sent to AI</summary>
 					<pre id="prompt-text" class="mt-2 bg-slate-950 border border-slate-700 rounded-lg p-4 text-xs text-slate-300 overflow-x-auto whitespace-pre-wrap"></pre>
 				</details>
-				<h2 class="text-xl font-semibold mb-4">Answer</h2>
 				<div id="answer-text" class="text-slate-200 leading-relaxed"></div>
 				<div id="sources-section" class="mt-6 hidden">
 					<h3 class="text-lg font-semibold mb-2">Sources</h3>
@@ -157,6 +161,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		const promptSection = document.getElementById('prompt-section');
 		const promptText = document.getElementById('prompt-text');
 		const templateSelect = document.getElementById('template');
+		const googleBtn = document.getElementById('google-btn');
 
 		function showError(msg) {
 			errorText.textContent = msg;
@@ -210,14 +215,8 @@ const htmlTemplate = `<!DOCTYPE html>
 			}
 		}
 
-		form.addEventListener('submit', async (e) => {
-			e.preventDefault();
-			hideError();
-			result.classList.add('hidden');
-			loading.classList.remove('hidden');
-			submitBtn.disabled = true;
-
-			const payload = {
+		function buildPayload() {
+			return {
 				template: document.getElementById('template').value,
 				ref: document.getElementById('ref').value.trim(),
 				word: document.getElementById('word').value.trim(),
@@ -225,6 +224,17 @@ const htmlTemplate = `<!DOCTYPE html>
 				translation: document.getElementById('translation').value.trim() || 'KJV',
 				raw: document.getElementById('raw').checked
 			};
+		}
+
+		form.addEventListener('submit', async (e) => {
+			e.preventDefault();
+			hideError();
+			result.classList.add('hidden');
+			loading.classList.remove('hidden');
+			submitBtn.disabled = true;
+			googleBtn.disabled = true;
+
+			const payload = buildPayload();
 
 			const promptLabel = templateSelect.options[templateSelect.selectedIndex].textContent;
 			saveForm();
@@ -290,6 +300,40 @@ const htmlTemplate = `<!DOCTYPE html>
 			} finally {
 				loading.classList.add('hidden');
 				submitBtn.disabled = false;
+				googleBtn.disabled = false;
+			}
+		});
+
+		// "Ask Google" builds the same prompt (minus the Parallel formatting
+		// instruction) and opens it as a Google search in a new tab.
+		googleBtn.addEventListener('click', async () => {
+			hideError();
+			// Open the tab synchronously so popup blockers allow it, then
+			// navigate it once the prompt is built.
+			const win = window.open('about:blank', '_blank');
+			googleBtn.disabled = true;
+			try {
+				const resp = await fetch('/api/v1/prompt', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(buildPayload())
+				});
+				const text = await resp.text();
+				if (!resp.ok) {
+					throw new Error(text || ('HTTP ' + resp.status));
+				}
+				const data = JSON.parse(text);
+				const url = 'https://www.google.com/search?q=' + encodeURIComponent(data.prompt || '');
+				if (win) {
+					win.location.href = url;
+				} else {
+					window.open(url, '_blank');
+				}
+			} catch (err) {
+				if (win) win.close();
+				showError(err.message);
+			} finally {
+				googleBtn.disabled = false;
 			}
 		});
 

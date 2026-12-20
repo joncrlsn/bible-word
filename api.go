@@ -142,6 +142,40 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GetPrompt handles POST /api/v1/prompt - builds the prompt from a template
+// without calling the AI, for use by the "search with Google" button. The
+// Parallel-specific formatting instruction is stripped from the response.
+func GetPrompt(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
+	var req AskRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
+		return
+	}
+
+	if req.Template == "" || req.Ref == "" || req.Word == "" {
+		http.Error(w, "template, ref, and word are required", http.StatusBadRequest)
+		return
+	}
+	if req.Translation == "" {
+		req.Translation = "KJV"
+	}
+	if err := validateRefForTemplate(req.Template, req.Ref); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	prompt, err := prompts.BuildPrompt(req.Template, req.Ref, req.Word, req.Translation)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{
+		"prompt": strings.TrimSuffix(prompt, answerFormatInstruction),
+	})
+}
+
 // callParallelAPI POSTs the prompt to the Parallel Responses API
 func callParallelAPI(key, prompt, effort string) ([]byte, int, error) {
 	body, err := json.Marshal(map[string]interface{}{

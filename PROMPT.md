@@ -98,6 +98,9 @@ does on the command line.
 - `POST /api/v1/ask` — body `{template, ref, word, effort, translation, raw}`;
   returns `{prompt, answer, answer_html, citations}` (raw mode returns
   `{prompt, raw}`)
+- `POST /api/v1/prompt` — same fields minus effort/raw; returns `{prompt}`
+  (formatting instruction stripped) without calling the AI. Used by the
+  "Ask Google" button.
 - `GET /api/v1/health` — health check
 
 ## UI/UX decisions
@@ -113,6 +116,12 @@ does on the command line.
 - **Reasoning effort and "Raw JSON response" are hidden by default**; they
   only appear when the URL contains `?debug` (e.g. `/?debug`). Default effort
   is `low`.
+- Two submit buttons sit side by side: **"Ask Parallel"** (calls
+  `/api/v1/ask`) and **"Ask Google"** (calls `/api/v1/prompt`, then opens
+  `https://www.google.com/search?q=<url-encoded prompt>` in a new tab —
+  no Parallel formatting instruction, no API cost). The tab is opened
+  synchronously on click to avoid popup blockers, then navigated once the
+  prompt is built.
 - The **exact prompt sent to the AI** is returned by the API and shown in a
   collapsible "Prompt sent to AI" section (collapsed by default); the display
   puts each `- ` prompt item on its own line. The appended formatting
