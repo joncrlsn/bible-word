@@ -34,7 +34,7 @@ type Citation struct {
 
 // AskResponse is the POST /api/v1/ask response body
 type AskResponse struct {
-	Prompt     string          `json:"prompt"`      // the built prompt sent to Parallel
+	Prompt     string          `json:"prompt"`      // the built prompt, minus the formatting instruction
 	Answer     string          `json:"answer"`      // markdown source
 	AnswerHTML string          `json:"answer_html"` // rendered, sanitized HTML
 	Citations  []Citation      `json:"citations"`
@@ -100,6 +100,9 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	// The response shows the prompt without the appended formatting
+	// instruction, which is an implementation detail of the API call.
+	displayPrompt := strings.TrimSuffix(prompt, answerFormatInstruction)
 
 	key, err := getParallelKey()
 	if err != nil {
@@ -117,7 +120,7 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 
 	if req.Raw {
 		w.WriteHeader(statusCode)
-		json.NewEncoder(w).Encode(AskResponse{Prompt: prompt, Raw: respBody})
+		json.NewEncoder(w).Encode(AskResponse{Prompt: displayPrompt, Raw: respBody})
 		return
 	}
 
@@ -130,7 +133,7 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(AskResponse{
-		Prompt:     prompt,
+		Prompt:     displayPrompt,
 		Answer:     answer,
 		AnswerHTML: renderMarkdown(answer),
 		Citations:  citations,

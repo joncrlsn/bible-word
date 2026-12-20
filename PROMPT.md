@@ -115,7 +115,9 @@ does on the command line.
   is `low`.
 - The **exact prompt sent to the AI** is returned by the API and shown in a
   collapsible "Prompt sent to AI" section (collapsed by default); the display
-  puts each `- ` prompt item on its own line.
+  puts each `- ` prompt item on its own line. The appended formatting
+  instruction is stripped from the displayed prompt (it is still sent to
+  Parallel).
 - An **"About these prompts"** collapsible section lives inside the form card
   (below the fields, above the Ask button) explaining what the prompts ask
   and expanding lexicon names (BDAG, LEH, HALOT, BDB, Strong's, Thayer's).
