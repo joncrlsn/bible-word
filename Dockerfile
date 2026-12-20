@@ -1,5 +1,5 @@
 # Build stage
-FROM golang:1.24-alpine AS builder
+FROM golang:1.27-alpine AS builder
 WORKDIR /app
 # Enable Go modules and download dependencies
 COPY go.mod ./
@@ -10,7 +10,7 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o server .
 
 # Runtime stage
-FROM alpine:3.20
+FROM alpine:3.22
 WORKDIR /app
 # Add CA certificates (for outbound HTTPS calls to api.parallel.ai)
 RUN apk --no-cache add ca-certificates
