@@ -102,9 +102,11 @@ does on the command line.
 
 ## UI/UX decisions
 
-- The form field is labeled **"Prompt"** (not "Template"); the dropdown shows
-  short friendly names — Greek NT, Hebrew OT, Greek OT (LXX), English —
-  while submitting the internal template name (`greek-nt`, etc.).
+- The form field is labeled **"Prompt Template"** (not "Template"); the
+  dropdown shows short friendly names — Greek NT, Hebrew OT, Greek OT (LXX),
+  English — while submitting the internal template name (`greek-nt`, etc.).
+  All prompt templates phrase the goal as what the verse says **"to"** the
+  believer (not "about").
 - **Display order is fixed**: Greek NT, Hebrew OT, Greek OT (LXX), English
   (English last).
 - The translation field is labeled **"English Translation"**.
@@ -139,6 +141,19 @@ does on the command line.
 - **Markdown is rendered server-side** (goldmark) and sanitized (bluemonday
   UGC policy) into `answer_html`; the UI injects it with `innerHTML` and has
   custom CSS for paragraphs, lists, bold, links, code, blockquotes, headings.
+- **Page header** is compact and left-aligned: title "Bible Word Study" with
+  the subtitle "Research any word in any Bible verse — English, Hebrew, or
+  Greek." on the same baseline; browser tab title matches.
+- **Form state persists** in `localStorage` on submit (Ask click), so a page
+  refresh keeps template, reference, word, and translation — including the
+  template, which would otherwise reset to the first dropdown option.
+- **Print behavior**: a print-only one-line summary reads like a sentence —
+  `Word study of "loved" in John 3:16 (KJV) — Greek NT prompt.` — and
+  `@media print` rules hide the header, form card, prompt/raw details, and
+  sources. The hiding only applies after a query (`body.has-result`), so
+  printing before the first Ask still shows the normal page. The form fields
+  are not labeled in print (no "Prompt:"/"Reference:" prefixes needed since
+  the sentence already conveys it).
 
 ## Notes
 
