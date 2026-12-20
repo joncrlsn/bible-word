@@ -133,8 +133,9 @@ does on the command line.
   prompt asking for markdown with bold key terms and blank-line-separated
   sections.
 - **Post-processing guarantees section spacing**: `[n]` citation markers are
-  stripped, numbered items are split onto their own lines, and a blank line is
-  forced before each top-level `- `/`N.` item.
+  stripped, line-start numbered items (`1.`/`1)`) are rewritten to `- `
+  bullets (inline prose like "verse 1." is untouched), and a blank line is
+  forced before each top-level `- `/`* ` item.
 - **Citation markers can't be linked inline**: Parallel's `url_citation`
   annotations all span the entire response (`start_index:0, end_index:len`),
   and the `[n]` numbers in the text are Parallel's internal retrieval

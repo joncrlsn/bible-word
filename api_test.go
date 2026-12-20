@@ -98,6 +98,33 @@ func TestEnsureSectionBreaks(t *testing.T) {
 	}
 }
 
+func TestParseParallelResponseNumberedItemsBecomeBullets(t *testing.T) {
+	body := `{
+		"output": [{
+			"type": "message",
+			"content": [{
+				"type": "output_text",
+				"text": "Intro mentioning verse 1. and chapter 2) stays inline.\n1. First section\ntext\n2) Second section\nmore",
+				"annotations": []
+			}]
+		}]
+	}`
+
+	md, _, err := parseParallelResponse([]byte(body))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(md, "verse 1. and chapter 2) stays inline.") {
+		t.Errorf("prose numbered references were mangled: %s", md)
+	}
+	if !strings.Contains(md, "\n- First section") || !strings.Contains(md, "\n- Second section") {
+		t.Errorf("numbered items not converted to bullets:\n%s", md)
+	}
+	if strings.Contains(md, "\n1. ") || strings.Contains(md, "\n2) ") {
+		t.Errorf("numbered markers remain:\n%s", md)
+	}
+}
+
 func TestRenderMarkdown(t *testing.T) {
 	md := "This is **bold** and a [link](https://example.com).\n\n1. one\n2. two"
 	html := renderMarkdown(md)

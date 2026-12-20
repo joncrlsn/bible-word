@@ -42,18 +42,20 @@ type AskResponse struct {
 }
 
 var (
-	numberedListRegex = regexp.MustCompile(`(\S)\s+(\d{1,3}[.)]\s)`)
-	numberedItemRegex = regexp.MustCompile(`^\d{1,3}[.)]\s`)
+	// numberedItemRegex matches a numbered list marker at the start of a line
+	// ("1. " or "1) "). It is only applied at line start so prose like
+	// "verse 1." is never touched; matches are rewritten to "- " bullets.
+	numberedItemRegex = regexp.MustCompile(`(?m)^\d{1,3}[.)]\s+`)
 )
 
 // ensureSectionBreaks inserts a blank line before each top-level list item
-// ("- " or "N. " at the start of a line) so dash/numbered sections are
-// visually separated. Indented sub-items are left alone.
+// ("- " or "* " at the start of a line) so dash sections are visually
+// separated. Indented sub-items are left alone.
 func ensureSectionBreaks(s string) string {
 	lines := strings.Split(s, "\n")
 	out := make([]string, 0, len(lines)+8)
 	for _, ln := range lines {
-		isItem := strings.HasPrefix(ln, "- ") || strings.HasPrefix(ln, "* ") || numberedItemRegex.MatchString(ln)
+		isItem := strings.HasPrefix(ln, "- ") || strings.HasPrefix(ln, "* ")
 		if isItem && len(out) > 0 && strings.TrimSpace(out[len(out)-1]) != "" {
 			out = append(out, "")
 		}
@@ -246,9 +248,9 @@ func parseParallelResponse(body []byte) (string, []Citation, error) {
 		return "", nil, fmt.Errorf("no output_text found in response")
 	}
 
-	// Ensure numbered list items each start on their own line, then guarantee
-	// a blank line before each top-level section item
-	answer = numberedListRegex.ReplaceAllString(answer, "$1\n\n$2")
+	// Normalize numbered list markers to bullets, then guarantee a blank
+	// line before each top-level section item
+	answer = numberedItemRegex.ReplaceAllString(answer, "- ")
 	answer = ensureSectionBreaks(answer)
 
 	return answer, citations, nil
