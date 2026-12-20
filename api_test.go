@@ -138,14 +138,17 @@ func TestAllowAskDailyLimit(t *testing.T) {
 	}()
 
 	askCounter.Lock()
-	askCounter.day, askCounter.count = time.Now().UTC().Format("2006-01-02"), dailyAskLimit-1
+	askCounter.day, askCounter.count = time.Now().UTC().Format("2006-01-02"), dailyAskLimit-5
 	askCounter.Unlock()
 
-	if !allowAsk() {
-		t.Fatal("expected request under the limit to be allowed")
+	if !allowAsk(5) {
+		t.Fatal("expected request exactly at the daily limit to be allowed")
 	}
-	if allowAsk() {
-		t.Fatal("expected request at the daily limit to be rejected")
+	if allowAsk(1) {
+		t.Fatal("expected request over the daily limit to be rejected")
+	}
+	if askCost["low"] != 1 || askCost["medium"] != 5 || askCost["high"] != 15 {
+		t.Errorf("unexpected effort costs: %+v", askCost)
 	}
 }
 

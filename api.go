@@ -65,8 +65,12 @@ func ensureSectionBreaks(s string) string {
 	return strings.Join(out, "\n")
 }
 
-// dailyAskLimit caps total Parallel API calls per UTC day across all users.
-// /api/v1/prompt is unaffected since it never calls Parallel.
+// askCost weights each effort level against the daily cap, approximating
+// Parallel's per-effort pricing (low ~$0.01, medium ~$0.05, high ~$0.25).
+var askCost = map[string]int{"low": 1, "medium": 5, "high": 15}
+
+// dailyAskLimit caps total weighted Parallel API usage per UTC day across
+// all users. /api/v1/prompt is unaffected since it never calls Parallel.
 const dailyAskLimit = 100
 
 var askCounter = struct {
@@ -75,9 +79,9 @@ var askCounter = struct {
 	count int
 }{}
 
-// allowAsk increments and checks the daily Parallel call counter,
-// returning false once the daily limit is reached.
-func allowAsk() bool {
+// allowAsk adds cost to the daily counter and returns false if it would
+// exceed the daily limit.
+func allowAsk(cost int) bool {
 	today := time.Now().UTC().Format("2006-01-02")
 	askCounter.Lock()
 	defer askCounter.Unlock()
@@ -85,21 +89,16 @@ func allowAsk() bool {
 		askCounter.day = today
 		askCounter.count = 0
 	}
-	if askCounter.count >= dailyAskLimit {
+	if askCounter.count+cost > dailyAskLimit {
 		return false
 	}
-	askCounter.count++
+	askCounter.count += cost
 	return true
 }
 
 // AskParallel handles POST /api/v1/ask - builds the prompt from a template and
 // submits it to the Parallel Responses API
 func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
-	if !allowAsk() {
-		http.Error(w, fmt.Sprintf("Daily limit of %d Parallel requests reached — try again tomorrow", dailyAskLimit), http.StatusTooManyRequests)
-		return
-	}
-
 	var req AskRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid JSON body", http.StatusBadRequest)
@@ -138,6 +137,11 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 	// The response shows the prompt without the appended formatting
 	// instruction, which is an implementation detail of the API call.
 	displayPrompt := strings.TrimSuffix(prompt, answerFormatInstruction)
+
+	if !allowAsk(askCost[req.Effort]) {
+		http.Error(w, "Daily Parallel usage limit reached — try again tomorrow", http.StatusTooManyRequests)
+		return
+	}
 
 	key, err := getParallelKey()
 	if err != nil {

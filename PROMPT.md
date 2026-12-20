@@ -105,9 +105,12 @@ does on the command line.
 
 ## Usage limits
 
-- `/api/v1/ask` is capped at **100 calls per UTC day across all users**
-  (in-memory counter; returns 429 when exhausted). `/api/v1/prompt` is
-  exempt — it never calls Parallel, so Ask Google is unlimited.
+- `/api/v1/ask` is capped at **100 weighted units per UTC day across all
+  users** (in-memory counter; returns 429 when exhausted). Effort levels
+  are weighted by approximate Parallel pricing: **low = 1, medium = 5,
+  high = 15** — so the cap allows ~100 low-effort asks, ~20 medium, or
+  ~6 high per day. Only validated requests consume quota. `/api/v1/prompt`
+  is exempt — it never calls Parallel, so Ask Google is unlimited.
 - The counter is per-process, so it is only a true global limit because
   Cloud Run runs **`--max-instances=1`**. Brief overlap can occur during
   a deploy (old + new revisions), and restarts reset the count.
