@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/microcosm-cc/bluemonday"
@@ -64,9 +65,41 @@ func ensureSectionBreaks(s string) string {
 	return strings.Join(out, "\n")
 }
 
+// dailyAskLimit caps total Parallel API calls per UTC day across all users.
+// /api/v1/prompt is unaffected since it never calls Parallel.
+const dailyAskLimit = 100
+
+var askCounter = struct {
+	sync.Mutex
+	day   string
+	count int
+}{}
+
+// allowAsk increments and checks the daily Parallel call counter,
+// returning false once the daily limit is reached.
+func allowAsk() bool {
+	today := time.Now().UTC().Format("2006-01-02")
+	askCounter.Lock()
+	defer askCounter.Unlock()
+	if askCounter.day != today {
+		askCounter.day = today
+		askCounter.count = 0
+	}
+	if askCounter.count >= dailyAskLimit {
+		return false
+	}
+	askCounter.count++
+	return true
+}
+
 // AskParallel handles POST /api/v1/ask - builds the prompt from a template and
 // submits it to the Parallel Responses API
 func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
+	if !allowAsk() {
+		http.Error(w, fmt.Sprintf("Daily limit of %d Parallel requests reached — try again tomorrow", dailyAskLimit), http.StatusTooManyRequests)
+		return
+	}
+
 	var req AskRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid JSON body", http.StatusBadRequest)

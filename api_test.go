@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestParseParallelResponse(t *testing.T) {
@@ -122,6 +123,29 @@ func TestParseParallelResponseNumberedItemsBecomeBullets(t *testing.T) {
 	}
 	if strings.Contains(md, "\n1. ") || strings.Contains(md, "\n2) ") {
 		t.Errorf("numbered markers remain:\n%s", md)
+	}
+}
+
+func TestAllowAskDailyLimit(t *testing.T) {
+	// Save and restore the global counter so other tests are unaffected
+	askCounter.Lock()
+	savedDay, savedCount := askCounter.day, askCounter.count
+	askCounter.Unlock()
+	defer func() {
+		askCounter.Lock()
+		askCounter.day, askCounter.count = savedDay, savedCount
+		askCounter.Unlock()
+	}()
+
+	askCounter.Lock()
+	askCounter.day, askCounter.count = time.Now().UTC().Format("2006-01-02"), dailyAskLimit-1
+	askCounter.Unlock()
+
+	if !allowAsk() {
+		t.Fatal("expected request under the limit to be allowed")
+	}
+	if allowAsk() {
+		t.Fatal("expected request at the daily limit to be rejected")
 	}
 }
 

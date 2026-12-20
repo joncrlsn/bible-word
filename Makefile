@@ -29,6 +29,6 @@ deploy:
 	  --allow-unauthenticated \
 	  --update-secrets=PARALLEL_API_KEY=parallel-api-key:latest \
 	  --port=8080 \
-	  --max-instances=10 \
+	  --max-instances=1 \
 	  --cpu=.5 \
 	  --memory=128Mi
