@@ -1,4 +1,4 @@
-GOOGLE_PROJECT_ID = declarations-34xd
+GOOGLE_PROJECT_ID = bible-word-h656
 REGION = us-central1
 GAR_IMAGE = $(REGION)-docker.pkg.dev/$(GOOGLE_PROJECT_ID)/docker/bible-word:latest
 
@@ -23,6 +23,7 @@ docker-run:
 deploy:
 	@gcloud run deploy bible-word \
 	  --image=$(GAR_IMAGE) \
+	  --service-account=bible-word@$(GOOGLE_PROJECT_ID).iam.gserviceaccount.com \
 	  --region=$(REGION) \
 	  --platform=managed \
 	  --allow-unauthenticated \
