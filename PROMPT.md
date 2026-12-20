@@ -103,6 +103,19 @@ does on the command line.
   "Ask Google" button.
 - `GET /api/v1/health` — health check
 
+## Usage limits
+
+- `/api/v1/ask` is capped at **100 calls per UTC day across all users**
+  (in-memory counter; returns 429 when exhausted). `/api/v1/prompt` is
+  exempt — it never calls Parallel, so Ask Google is unlimited.
+- The counter is per-process, so it is only a true global limit because
+  Cloud Run runs **`--max-instances=1`**. Brief overlap can occur during
+  a deploy (old + new revisions), and restarts reset the count.
+- Rationale: the site is public (`--allow-unauthenticated`); without a
+  cap anyone could burn Parallel API credit. One instance also keeps
+  cost near zero — asks are I/O-bound on Parallel's 15–60s latency, so
+  a single instance handles far more than the daily cap requires.
+
 ## UI/UX decisions
 
 - The form field is labeled **"Prompt Template"** (not "Template"); the
