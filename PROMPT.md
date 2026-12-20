@@ -118,10 +118,10 @@ does on the command line.
   is `low`.
 - Two submit buttons sit side by side: **"Ask Parallel"** (calls
   `/api/v1/ask`) and **"Ask Google"** (calls `/api/v1/prompt`, then opens
-  `https://www.google.com/search?q=<url-encoded prompt>` in a new tab —
-  no Parallel formatting instruction, no API cost). The tab is opened
-  synchronously on click to avoid popup blockers, then navigated once the
-  prompt is built.
+  `https://www.google.com/search?udm=50&q=<url-encoded prompt>` in a new
+  tab — `udm=50` selects Google's AI Mode; no Parallel formatting
+  instruction, no API cost). The tab is opened synchronously on click to
+  avoid popup blockers, then navigated once the prompt is built.
 - The **exact prompt sent to the AI** is returned by the API and shown in a
   collapsible "Prompt sent to AI" section (collapsed by default); the display
   puts each `- ` prompt item on its own line. The appended formatting

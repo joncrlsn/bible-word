@@ -323,7 +323,8 @@ const htmlTemplate = `<!DOCTYPE html>
 					throw new Error(text || ('HTTP ' + resp.status));
 				}
 				const data = JSON.parse(text);
-				const url = 'https://www.google.com/search?q=' + encodeURIComponent(data.prompt || '');
+				// udm=50 selects Google's AI Mode results
+				const url = 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(data.prompt || '');
 				if (win) {
 					win.location.href = url;
 				} else {
