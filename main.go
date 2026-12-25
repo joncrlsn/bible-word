@@ -59,6 +59,16 @@ func handleAPIRoutes(prompts *PromptStore, w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	// GET /api/v1/bible-structure
+	if path == "/api/v1/bible-structure" {
+		if r.Method != http.MethodGet {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		ServeBibleStructure(w, r)
+		return
+	}
+
 	// POST /api/v1/prompt
 	if path == "/api/v1/prompt" {
 		if r.Method != http.MethodPost {

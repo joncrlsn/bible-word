@@ -66,11 +66,13 @@ const htmlTemplate = `<!DOCTYPE html>
 						<label for="translation" class="block text-sm font-medium text-slate-300 mb-1">English Translation</label>
 						<input type="text" id="translation" name="translation" value="KJV" placeholder="KJV"
 							   class="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-100">
+						<p class="mt-1 text-xs text-slate-500">Verse preview supports KJV, WEB, ASV, Darby, BBE, BSB, Douay-Rheims, and OEB — other translations preview as KJV.</p>
 					</div>
-					<div>
+					<div class="relative">
 						<label for="ref" class="block text-sm font-medium text-slate-300 mb-1">Reference</label>
-						<input type="text" id="ref" name="ref" required placeholder='e.g. Colossians 1:13'
+						<input type="text" id="ref" name="ref" required placeholder='e.g. Colossians 1:13' autocomplete="off"
 							   class="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-100">
+						<ul id="ref-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-slate-800 border border-slate-600 rounded-lg shadow-xl max-h-60 overflow-y-auto"></ul>
 					</div>
 					<div>
 						<label for="word" class="block text-sm font-medium text-slate-300 mb-1">Word</label>
@@ -92,6 +94,10 @@ const htmlTemplate = `<!DOCTYPE html>
 							Raw JSON response
 						</label>
 					</div>
+				</div>
+				<div id="verse-preview" class="hidden bg-slate-950 border border-slate-700 rounded-lg p-3">
+					<div id="verse-preview-caption" class="text-xs text-slate-500 mb-1"></div>
+					<div id="verse-preview-body" class="text-sm text-slate-300 leading-relaxed max-h-48 overflow-y-auto"></div>
 				</div>
 				<details class="border-t border-slate-700 pt-3">
 					<summary class="text-sm font-medium text-slate-400 cursor-pointer hover:text-slate-200 select-none">About these prompts</summary>
@@ -162,10 +168,12 @@ const htmlTemplate = `<!DOCTYPE html>
 		const promptText = document.getElementById('prompt-text');
 		const templateSelect = document.getElementById('template');
 		const googleBtn = document.getElementById('google-btn');
+		const submitBtnHtml = submitBtn.innerHTML;
 
 		function showError(msg) {
 			errorText.textContent = msg;
 			errorBox.classList.remove('hidden');
+			errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		}
 
 		function hideError() {
@@ -226,13 +234,19 @@ const htmlTemplate = `<!DOCTYPE html>
 			};
 		}
 
+		// Clear stale validation errors as soon as the user edits the form
+		form.addEventListener('input', hideError);
+		form.addEventListener('change', hideError);
+
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault();
 			hideError();
 			result.classList.add('hidden');
 			loading.classList.remove('hidden');
+			loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
 			submitBtn.disabled = true;
 			googleBtn.disabled = true;
+			submitBtn.innerHTML = '<span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent align-middle mr-2"></span>Researching…';
 
 			const payload = buildPayload();
 
@@ -295,12 +309,14 @@ const htmlTemplate = `<!DOCTYPE html>
 				}
 				result.classList.remove('hidden');
 				document.body.classList.add('has-result');
+				result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 			} catch (err) {
 				showError(err.message);
 			} finally {
 				loading.classList.add('hidden');
 				submitBtn.disabled = false;
 				googleBtn.disabled = false;
+				submitBtn.innerHTML = submitBtnHtml;
 			}
 		});
 
@@ -338,6 +354,459 @@ const htmlTemplate = `<!DOCTYPE html>
 			}
 		});
 
+		// ---------- Reference autocomplete + verse preview ----------
+		const refInput = document.getElementById('ref');
+		const translationInput = document.getElementById('translation');
+		const sugBox = document.getElementById('ref-suggestions');
+		const previewEl = document.getElementById('verse-preview');
+		const previewCaption = document.getElementById('verse-preview-caption');
+		const previewBody = document.getElementById('verse-preview-body');
+		const BIBLE_API = 'https://bible-api.com';
+		const MAX_PREVIEW_VERSES = 300;
+
+		let bibleBooks = [];
+		let bookMatchers = [];
+		let suggestSuppressed = false;
+		let sugItems = [];
+		let sugActive = -1;
+		const chapterCache = new Map();
+		let previewTimer = null;
+		let previewSeq = 0;
+
+		async function loadBible() {
+			try {
+				const resp = await fetch('/api/v1/bible-structure');
+				if (!resp.ok) return;
+				bibleBooks = await resp.json();
+				bookMatchers = [];
+				for (const b of bibleBooks) {
+					const keys = [b.name, b.abbrev, ...(b.aliases || [])]
+						.map(s => s.toLowerCase()).filter(Boolean);
+					bookMatchers.push({ book: b, keys });
+				}
+				bookMatchers.sort((a, b) =>
+					Math.max(...b.keys.map(k => k.length)) - Math.max(...a.keys.map(k => k.length)));
+			} catch (e) { /* autocomplete/preview unavailable */ }
+		}
+
+		// Longest book-name/alias prefix match; returns {book, rest} or null.
+		function matchBook(q) {
+			for (const m of bookMatchers) {
+				for (const k of m.keys) {
+					if (q === k) return { book: m.book, rest: '' };
+					if (q.startsWith(k)) {
+						const rest = q.slice(k.length);
+						const c = rest.charAt(0);
+						if (c === ' ' || (c >= '0' && c <= '9')) {
+							return { book: m.book, rest: rest.trim() };
+						}
+					}
+				}
+			}
+			return null;
+		}
+
+		// Maps the selected prompt template to the testament it covers:
+		// "-ot"/"-nt" suffixes restrict; anything else (english) allows all.
+		function templateTestament() {
+			const t = templateSelect.value;
+			if (t.endsWith('-ot')) return 'ot';
+			if (t.endsWith('-nt')) return 'nt';
+			return 'all';
+		}
+
+		function bookAllowed(book) {
+			const want = templateTestament();
+			return want === 'all' || book.testament === want;
+		}
+
+		// Splits books matching q into those allowed by the selected template
+		// and those filtered out by testament.
+		function bookMatches(q) {
+			const allowed = [], blocked = [];
+			for (const b of bibleBooks) {
+				const keys = [b.name, b.abbrev, ...(b.aliases || [])].map(s => s.toLowerCase());
+				const hit = keys.some(k =>
+					k.startsWith(q) || (/^\d+ /.test(k) && k.slice(k.indexOf(' ') + 1).startsWith(q)));
+				if (hit) (bookAllowed(b) ? allowed : blocked).push(b);
+			}
+			return { allowed: allowed, blocked: blocked };
+		}
+
+		// Non-selectable dropdown notice explaining why books were filtered out.
+		function testamentNotice(blocked) {
+			const want = templateTestament();
+			if (want === 'all' || !blocked.length) return null;
+			const which = blocked[0].testament === 'ot' ? 'Old Testament' : 'New Testament';
+			const wantWhich = want === 'ot' ? 'Old Testament' : 'New Testament';
+			const label = templateSelect.options[templateSelect.selectedIndex].textContent;
+			const names = blocked.slice(0, 2).map(b => '"' + b.name + '"').join(', ') +
+				(blocked.length > 2 ? ' and ' + (blocked.length - 2) + ' more' : '');
+			const verb = blocked.length === 1 ? 'is an' : 'are';
+			return {
+				notice: true,
+				label: names + ' ' + verb + ' ' + which + ' book' + (blocked.length > 1 ? 's' : '') +
+					' — the ' + label + ' prompt covers ' + wantWhich + ' books only',
+				value: ''
+			};
+		}
+
+		function computeSuggestions() {
+			const q = refInput.value.trim().toLowerCase();
+			if (!q || !bibleBooks.length) return [];
+			const m = matchBook(q);
+			if (!m) {
+				const matches = bookMatches(q);
+				const items = matches.allowed.slice(0, 8)
+					.map(b => ({ label: b.name, value: b.name + ' ' }));
+				const notice = testamentNotice(matches.blocked);
+				if (notice) items.push(notice);
+				return items;
+			}
+			const book = m.book;
+			if (!bookAllowed(book)) {
+				const notice = testamentNotice([book]);
+				return notice ? [notice] : [];
+			}
+			const rest = m.rest;
+			if (rest === '') {
+				// Exact alias/abbrev match (e.g. "joh", "jn"): offer the
+				// canonical name so it can be completed to "John ".
+				if (q !== book.name.toLowerCase()) {
+					return [{ label: book.name, value: book.name + ' ' }];
+				}
+				return [];
+			}
+			const cm = rest.match(/^(\d{1,3})(?::(\d{0,3}))?/);
+			if (!cm) return [];
+			const firstNum = parseInt(cm[1], 10);
+			const name = book.name;
+			// Single-chapter books (Jude, Obadiah, Philemon, 2-3 John):
+			// "Jude 5" means verse 5, matching bible-api.com.
+			if (cm[2] === undefined && book.chapters.length === 1) {
+				const out = [];
+				const max = book.chapters[0];
+				for (let v = 1; v <= max && out.length < 10; v++) {
+					if (String(v).startsWith(cm[1])) {
+						const r = name + ' ' + v;
+						out.push({ label: r, value: r });
+					}
+				}
+				return out;
+			}
+			const ch = firstNum;
+			if (ch < 1 || ch > book.chapters.length) return [];
+			if (rest.slice(cm[0].length) !== '') return []; // range/list being typed
+			if (cm[2] !== undefined) {
+				// Verse prefix (possibly empty for "John 3:")
+				const max = book.chapters[ch - 1];
+				const out = [];
+				for (let v = 1; v <= max && out.length < 10; v++) {
+					if (String(v).startsWith(cm[2])) {
+						const r = name + ' ' + ch + ':' + v;
+						out.push({ label: r, value: r });
+					}
+				}
+				return out;
+			}
+			// Chapter prefix
+			const out = [];
+			for (let c = 1; c <= book.chapters.length && out.length < 10; c++) {
+				if (String(c).startsWith(cm[1])) {
+					out.push({ label: name + ' ' + c, value: name + ' ' + c });
+				}
+			}
+			return out;
+		}
+
+		function suggestionClass(s, i) {
+			if (s.notice) return 'px-3 py-2 text-sm text-slate-500 italic cursor-default';
+			return 'px-3 py-2 text-sm cursor-pointer ' +
+				(i === sugActive ? 'bg-slate-700 text-white' : 'text-slate-200');
+		}
+
+		function renderSuggestions() {
+			sugBox.textContent = '';
+			sugItems.forEach((s, i) => {
+				const li = document.createElement('li');
+				li.className = suggestionClass(s, i);
+				li.textContent = s.label;
+				if (!s.notice) {
+					li.addEventListener('pointerdown', (e) => {
+						e.preventDefault();
+						chooseSuggestion(i);
+					});
+					li.addEventListener('mouseenter', () => {
+						sugActive = i;
+						paintSuggestions();
+					});
+				}
+				sugBox.appendChild(li);
+			});
+			sugBox.classList.toggle('hidden', sugItems.length === 0);
+		}
+
+		function paintSuggestions() {
+			for (let i = 0; i < sugBox.children.length; i++) {
+				sugBox.children[i].className = suggestionClass(sugItems[i], i);
+			}
+		}
+
+		function updateSuggestions() {
+			if (suggestSuppressed || document.activeElement !== refInput || !bibleBooks.length) {
+				hideSuggestions();
+				return;
+			}
+			sugItems = computeSuggestions();
+			sugActive = -1;
+			renderSuggestions();
+		}
+
+		function hideSuggestions() {
+			sugItems = [];
+			sugActive = -1;
+			sugBox.classList.add('hidden');
+		}
+
+		function chooseSuggestion(i) {
+			const s = sugItems[i];
+			if (!s || s.notice) return;
+			refInput.value = s.value;
+			refInput.setSelectionRange(s.value.length, s.value.length);
+			suggestSuppressed = true;
+			hideSuggestions();
+			refInput.focus();
+			schedulePreview(50);
+		}
+
+		refInput.addEventListener('input', () => {
+			suggestSuppressed = false;
+			updateSuggestions();
+			schedulePreview();
+		});
+		refInput.addEventListener('focus', updateSuggestions);
+		refInput.addEventListener('blur', hideSuggestions);
+		refInput.addEventListener('keydown', (e) => {
+			if (sugBox.classList.contains('hidden')) return;
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+				e.preventDefault();
+				if (!sugItems.length) return;
+				const dir = e.key === 'ArrowDown' ? 1 : -1;
+				const n = sugItems.length;
+				for (let step = 0; step < n; step++) {
+					sugActive = (sugActive + dir + n) % n;
+					if (!sugItems[sugActive].notice) break;
+				}
+				paintSuggestions();
+				const li = sugBox.children[sugActive];
+				if (li) li.scrollIntoView({ block: 'nearest' });
+			} else if (e.key === 'Enter' && sugActive >= 0 && !sugItems[sugActive].notice) {
+				e.preventDefault();
+				chooseSuggestion(sugActive);
+			} else if (e.key === 'Escape') {
+				hideSuggestions();
+			}
+		});
+		translationInput.addEventListener('input', () => schedulePreview());
+		templateSelect.addEventListener('change', () => {
+			updateSuggestions();
+			schedulePreview();
+		});
+
+		// ---------- Verse preview ----------
+
+		// Maps common English-translation names to bible-api.com identifiers.
+		// Unknown values fall back to KJV.
+		const TRANSLATION_IDS = {
+			kjv: 'kjv', kingjames: 'kjv', kingjamesversion: 'kjv',
+			web: 'web', worldenglishbible: 'web', worldenglish: 'web',
+			webbe: 'webbe', worldenglishbiblebritish: 'webbe',
+			asv: 'asv', americanstandard: 'asv', americanstandardversion: 'asv',
+			darby: 'darby', darbybible: 'darby',
+			bbe: 'bbe', bibleinbasicenglish: 'bbe', basicenglish: 'bbe',
+			bsb: 'bsb', bereanstandardbible: 'bsb', berean: 'bsb',
+			dra: 'dra', douay: 'dra', douayrheims: 'dra',
+			oeb: 'oeb-us', openenglishbible: 'oeb-us', oebus: 'oeb-us',
+			oebcw: 'oeb-cw'
+		};
+
+		function translationId() {
+			const raw = translationInput.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+			return TRANSLATION_IDS[raw] || 'kjv';
+		}
+
+		// Parses a reference into {book, spans:[{ch,v1,v2}]} or null.
+		// Supports "John 3", "John 3:16", "John 3:16-18", "John 3:16-4:2",
+		// and comma verse lists like "Matthew 25:31-33,46".
+		function parseRef(q) {
+			const s = q.trim();
+			if (!s || !bibleBooks.length) return null;
+			const m = matchBook(s.toLowerCase());
+			if (!m || m.rest === '') return null;
+			const book = m.book;
+			const maxFor = c => book.chapters[c - 1];
+			const cm = m.rest.match(/^(\d{1,3})(?::(.*))?$/);
+			if (!cm) return null;
+			const firstNum = parseInt(cm[1], 10);
+			const spans = [];
+			let total = 0;
+			const addSpan = (ch, v1, v2) => {
+				const max = maxFor(ch);
+				if (ch < 1 || ch > book.chapters.length || v1 < 1 || v2 < v1 || v2 > max) return false;
+				spans.push({ ch: ch, v1: v1, v2: v2 });
+				total += v2 - v1 + 1;
+				return total <= MAX_PREVIEW_VERSES;
+			};
+			// Single-chapter books: "Jude 3" means verse 3 (bible-api.com agrees)
+			if (cm[2] === undefined && book.chapters.length === 1) {
+				if (!addSpan(1, firstNum, firstNum)) return null;
+				return { book: book, spans: spans };
+			}
+			const firstCh = firstNum;
+			if (firstCh < 1 || firstCh > book.chapters.length) return null;
+			if (cm[2] === undefined) {
+				if (!addSpan(firstCh, 1, maxFor(firstCh))) return null;
+			} else {
+				let curCh = firstCh;
+				for (const itemRaw of cm[2].split(',')) {
+					const item = itemRaw.trim();
+					let im = item.match(/^(\d+)\s*[-–]\s*(?:(\d+)\s*:\s*)?(\d+)$/);
+					if (im) {
+						const v1 = parseInt(im[1], 10);
+						const endCh = im[2] ? parseInt(im[2], 10) : curCh;
+						const v2 = parseInt(im[3], 10);
+						if (endCh === curCh) {
+							if (!addSpan(curCh, v1, v2)) return null;
+						} else if (endCh > curCh) {
+							if (!addSpan(curCh, v1, maxFor(curCh))) return null;
+							for (let c = curCh + 1; c < endCh; c++) {
+								if (!addSpan(c, 1, maxFor(c))) return null;
+							}
+							if (!addSpan(endCh, 1, v2)) return null;
+							curCh = endCh;
+						} else {
+							return null;
+						}
+					} else if ((im = item.match(/^(\d+)\s*:\s*(\d+)$/))) {
+						curCh = parseInt(im[1], 10);
+						if (!addSpan(curCh, parseInt(im[2], 10), parseInt(im[2], 10))) return null;
+					} else if ((im = item.match(/^(\d+)$/))) {
+						if (!addSpan(curCh, parseInt(im[1], 10), parseInt(im[1], 10))) return null;
+					} else {
+						return null;
+					}
+				}
+			}
+			return { book: book, spans: spans };
+		}
+
+		function fetchChapter(bookId, ch, tid) {
+			const key = tid + '|' + bookId + '|' + ch;
+			if (!chapterCache.has(key)) {
+				const p = fetch(BIBLE_API + '/data/' + tid + '/' + bookId + '/' + ch)
+					.then(resp => {
+						if (!resp.ok) throw new Error('HTTP ' + resp.status);
+						return resp.json();
+					})
+					.then(d => ({
+						verses: d.verses || [],
+						tname: (d.translation && d.translation.name) || ''
+					}))
+					.catch(e => {
+						chapterCache.delete(key);
+						throw e;
+					});
+				chapterCache.set(key, p);
+			}
+			return chapterCache.get(key);
+		}
+
+		function hidePreview() {
+			previewEl.classList.add('hidden');
+		}
+
+		function schedulePreview(delay) {
+			clearTimeout(previewTimer);
+			previewTimer = setTimeout(runPreview, delay == null ? 600 : delay);
+		}
+
+		async function runPreview() {
+			const seq = ++previewSeq;
+			const parsed = parseRef(refInput.value);
+			if (!parsed) {
+				hidePreview();
+				return;
+			}
+			const tid = translationId();
+			const chaptersNeeded = [...new Set(parsed.spans.map(s => s.ch))];
+			try {
+				const results = await Promise.all(
+					chaptersNeeded.map(c => fetchChapter(parsed.book.id, c, tid)));
+				if (seq !== previewSeq) return;
+				renderPreview(parsed, results, chaptersNeeded);
+			} catch (e) {
+				if (seq === previewSeq) hidePreview();
+			}
+		}
+
+		function renderPreview(parsed, results, chaptersNeeded) {
+			const byCh = {};
+			let tname = '';
+			results.forEach((res, i) => {
+				byCh[chaptersNeeded[i]] = res;
+				if (!tname) tname = res.tname;
+			});
+			previewBody.textContent = '';
+			let lastCh = 0;
+			let count = 0;
+			for (const s of parsed.spans) {
+				const res = byCh[s.ch];
+				if (!res) continue;
+				if (s.ch !== lastCh) {
+					lastCh = s.ch;
+					if (count > 0) {
+						const marker = document.createElement('div');
+						marker.className = 'text-slate-500 italic mt-2 mb-1';
+						marker.textContent = parsed.book.name + ' ' + s.ch;
+						previewBody.appendChild(marker);
+					}
+				}
+				const vmap = {};
+				for (const v of res.verses) vmap[v.verse] = v.text;
+				for (let v = s.v1; v <= s.v2; v++) {
+					const text = vmap[v];
+					if (text === undefined) continue;
+					const row = document.createElement('div');
+					row.className = 'flex gap-2';
+					const sup = document.createElement('sup');
+					sup.className = 'text-slate-500';
+					sup.textContent = v;
+					const span = document.createElement('span');
+					span.textContent = String(text).replace(/\s+/g, ' ').trim();
+					row.appendChild(sup);
+					row.appendChild(span);
+					previewBody.appendChild(row);
+					count++;
+				}
+			}
+			if (!count) {
+				hidePreview();
+				return;
+			}
+			const want = templateTestament();
+			const mismatch = want !== 'all' && parsed.book.testament !== want;
+			let caption = (tname || 'Bible') + ' — ' + refInput.value.trim();
+			if (mismatch) {
+				const which = parsed.book.testament === 'ot' ? 'an Old Testament' : 'a New Testament';
+				const label = templateSelect.options[templateSelect.selectedIndex].textContent;
+				caption += ' · ' + parsed.book.name + ' is ' + which + ' book — ' + label + ' prompt expects the other testament';
+			}
+			previewCaption.textContent = caption;
+			previewCaption.classList.toggle('text-amber-400', mismatch);
+			previewCaption.classList.toggle('text-slate-500', !mismatch);
+			previewEl.classList.remove('hidden');
+		}
+
 		// Show debug-only options (reasoning effort, raw response) with ?debug in the URL
 		if (new URLSearchParams(location.search).has('debug')) {
 			document.getElementById('effort-field').classList.remove('hidden');
@@ -345,7 +814,10 @@ const htmlTemplate = `<!DOCTYPE html>
 			document.getElementById('raw-field').classList.add('flex');
 		}
 
-		loadTemplates().then(restoreForm);
+		Promise.all([loadTemplates(), loadBible()]).then(() => {
+			restoreForm();
+			schedulePreview(100);
+		});
 	</script>
 </body>
 </html>`
