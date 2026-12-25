@@ -202,7 +202,9 @@ does on the command line.
   - **Verse preview** fetches `https://bible-api.com/data/{translation}/
     {BOOK_ID}/{chapter}` directly from the browser (CORS-open, no key,
     no server proxy). Supports `Book C`, `C:V`, `C:V-V2`, cross-chapter
-    `C1:V1-C2:V2`, and comma verse lists; capped at 300 verses. Fetched
+    `C1:V1-C2:V2`, and comma verse lists; capped at 300 verses. A
+    chapter-only ref previews just the first 2 verses (noted in the
+    caption). Fetched
     chapters are cached per (translation, book, chapter) because
     bible-api.com rate-limits aggressively (returns 404s on bursts);
     input is debounced 600ms.
@@ -211,12 +213,13 @@ does on the command line.
     oeb-cw, webbe); anything else falls back to KJV and the preview
     caption shows the translation actually used. Help text under the
     field lists supported previews.
-  - On testament mismatch the preview still renders but the caption turns
-    amber with an explanation; template changes re-filter suggestions and
-    re-render the preview.
+  - On testament mismatch the preview box shows only an amber warning
+    (no verse text, no upstream fetch); template changes re-filter
+    suggestions and re-render the preview.
 - **Form errors clear on edit**: any `input`/`change` in the form hides
   the error box, so fixing a validation error (e.g. switching templates)
-  dismisses it immediately.
+  dismisses it immediately. Showing an error also hides the verse preview
+  so an error and verse text never appear together.
 - **Loading/result visibility**: Ask Parallel swaps the button to a
   spinner + "Researching…", smooth-scrolls the spinner area into view,
   scrolls errors into view, and scrolls to the result on completion —

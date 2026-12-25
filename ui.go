@@ -173,6 +173,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		function showError(msg) {
 			errorText.textContent = msg;
 			errorBox.classList.remove('hidden');
+			hidePreview();
 			errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		}
 
@@ -664,8 +665,12 @@ const htmlTemplate = `<!DOCTYPE html>
 			}
 			const firstCh = firstNum;
 			if (firstCh < 1 || firstCh > book.chapters.length) return null;
+			let truncated = false;
 			if (cm[2] === undefined) {
-				if (!addSpan(firstCh, 1, maxFor(firstCh))) return null;
+				// Chapter-only ref: preview just the first two verses
+				const max = maxFor(firstCh);
+				truncated = max > 2;
+				if (!addSpan(firstCh, 1, Math.min(2, max))) return null;
 			} else {
 				let curCh = firstCh;
 				for (const itemRaw of cm[2].split(',')) {
@@ -697,7 +702,7 @@ const htmlTemplate = `<!DOCTYPE html>
 					}
 				}
 			}
-			return { book: book, spans: spans };
+			return { book: book, spans: spans, truncated: truncated };
 		}
 
 		function fetchChapter(bookId, ch, tid) {
@@ -730,11 +735,32 @@ const htmlTemplate = `<!DOCTYPE html>
 			previewTimer = setTimeout(runPreview, delay == null ? 600 : delay);
 		}
 
+		// Shows the preview box as a testament-mismatch warning instead of
+		// verse text — used when the reference's book doesn't fit the
+		// selected prompt template.
+		function showTestamentWarning(book) {
+			const want = templateTestament();
+			const which = book.testament === 'ot' ? 'an Old Testament' : 'a New Testament';
+			const wantWhich = want === 'ot' ? 'an Old Testament' : 'a New Testament';
+			const label = templateSelect.options[templateSelect.selectedIndex].textContent;
+			previewBody.textContent = '';
+			previewCaption.textContent = '"' + book.name + '" is ' + which + ' book — ' +
+				'the ' + label + ' prompt covers ' + wantWhich + ' books only';
+			previewCaption.classList.add('text-amber-400');
+			previewCaption.classList.remove('text-slate-500');
+			previewEl.classList.remove('hidden');
+		}
+
 		async function runPreview() {
 			const seq = ++previewSeq;
 			const parsed = parseRef(refInput.value);
 			if (!parsed) {
 				hidePreview();
+				return;
+			}
+			const want = templateTestament();
+			if (want !== 'all' && parsed.book.testament !== want) {
+				showTestamentWarning(parsed.book);
 				return;
 			}
 			const tid = translationId();
@@ -793,17 +819,11 @@ const htmlTemplate = `<!DOCTYPE html>
 				hidePreview();
 				return;
 			}
-			const want = templateTestament();
-			const mismatch = want !== 'all' && parsed.book.testament !== want;
 			let caption = (tname || 'Bible') + ' — ' + refInput.value.trim();
-			if (mismatch) {
-				const which = parsed.book.testament === 'ot' ? 'an Old Testament' : 'a New Testament';
-				const label = templateSelect.options[templateSelect.selectedIndex].textContent;
-				caption += ' · ' + parsed.book.name + ' is ' + which + ' book — ' + label + ' prompt expects the other testament';
-			}
+			if (parsed.truncated) caption += ' · first 2 verses shown';
 			previewCaption.textContent = caption;
-			previewCaption.classList.toggle('text-amber-400', mismatch);
-			previewCaption.classList.toggle('text-slate-500', !mismatch);
+			previewCaption.classList.remove('text-amber-400');
+			previewCaption.classList.add('text-slate-500');
 			previewEl.classList.remove('hidden');
 		}
 
