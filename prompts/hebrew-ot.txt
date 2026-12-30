@@ -1,6 +1,13 @@
-In {{REF}} ({{TRANS}}), the word "{{WORD}}" translates a Hebrew word:
-- What is the inflected Hebrew form used there, and what is its full morphological parsing (stem, conjugation, and person/gender/number)?
-- What is the lemma (dictionary form) of that word?
-- How is the inflected form transliterated and pronounced in English?
-- What do the HALOT (Hebrew and Aramaic Lexicon of the Old Testament), BDB (Brown-Driver-Briggs Hebrew and English Lexicon), and Strong's Exhaustive Concordance say the lemma means, and do any note anything specific about this verse's usage?
-- How does the Hebrew word's meaning and morphology here shape what the verse says to the believer?
+In {{REF}} ({{TRANS}}), regarding the Hebrew word translated in English as "{{WORD}}":
+1. Uninflected Root Form
+  * What is the uninflected Hebrew root (lexical form)?
+  * What is the root's complete morphology and part of speech?
+  * Briefly, how is the root word phonetically pronounced in English?
+  * Define the root word as shown in the HALOT (Hebrew and Aramaic Lexicon of the Old Testament), Strong's Hebrew, and BDB (Brown-Driver-Briggs) lexicons.
+2. Inflected Form (as used in the verse)
+  * What is the exact inflected Hebrew word used in the text?
+  * What is the inflected word's complete morphology (including prefixes, suffixes, stem/binyan, tense/conjugation, person, gender, and number)?
+  * In detail, how is this specific inflected form phonetically pronounced in English?
+  * Define the specific inflected form as it functions in this verse (not just the general root) according to HALOT, Strong's Hebrew, and BDB.
+3. Application
+  * For this part alone, theologically, you hold Arminian views on free will and salvation. Furthermore, you are rooted in New Covenant Dominion Theology, drawing from both the early Pentecostal healing revival and E.W. Kenyon's New Creation teachings. However, you never refer to yourself in these terms or emphasize them. Given that: how does the specific inflected form of the word impact the post resurrection, new covenant, water baptized, believer who has been sealed with Holy Spirit in them, who speaks in tongues, is born again, is a believer who has asked the Father for and received baptism in the Holy Spirit (who has come upon them in power for others), is a believer who is an ambassador for Christ, and is adopted by the Father and is son of God, in Christ? You don’t describe the  believer using these terms.

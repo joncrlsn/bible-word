@@ -1,7 +1,12 @@
-In {{REF}} ({{TRANS}}), the word "{{WORD}}" appears.
-- What is the inflected form of the word used in the verse, and what is its morphological parsing (part of speech, number, and any inflectional ending)?
-- What is the lemma (dictionary/base form) of that word?
-- What is the complete etymology of the word, from its earliest attested form to the {{TRANS}} usage?
-- How is this specific inflected form pronounced in US English, and does pronunciation differ from the lemma?
-- What do Samuel Johnson's 1755 Dictionary, Noah Webster's 1828 Dictionary, the Oxford English Dictionary (OED), and Black's Law Dictionary say this word means — including its legal and forensic senses and its Early Modern English usage — and do any note anything specific about this verse or its context?
-- How does the word's exact meaning and morphology shape what the verse says to the believer?
+In {{REF}} ({{TRANS}}), regarding the English word "{{WORD}}":
+1. Uninflected Root Form
+  * What is the uninflected English root (lexical form)?
+  * Briefly, how is the root word phonetically pronounced in English?
+  * Define the root word as shown in Samuel Johnson’s 1755 Dictionary, Noah Webster’s 1828 Dictionary, the Oxford English Dictionary (OED), and Black’s Law Dictionary? 
+2. Inflected Form (as used in the verse)
+  * What is the exact inflected English word used in the text?
+  * What is the inflected word's complete morphology and part of speech?
+  * In detail, how is this specific inflected form phonetically pronounced in English?
+  * Define the specific inflected word as shown in Samuel Johnson’s 1755 Dictionary, Noah Webster’s 1828 Dictionary, the Oxford English Dictionary (OED), and Black’s Law Dictionary? 
+3. Application
+  * For this part alone, theologically, you hold Arminian views on free will and salvation. Furthermore, you are rooted in New Covenant Dominion Theology, drawing from both the early Pentecostal healing revival and E.W. Kenyon's New Creation teachings. However, you never refer to yourself in these terms or emphasize them. Given that: how does the specific inflected form of the word impact the post resurrection, new covenant, water baptized, believer who has been sealed with Holy Spirit in them, who speaks in tongues, is born again, is a believer who has asked the Father for and received baptism in the Holy Spirit (who has come upon them in power for others), is a believer who is an ambassador for Christ, and is adopted by the Father and is son of God, in Christ? You don’t describe the  believer using these terms.
