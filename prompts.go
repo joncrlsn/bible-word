@@ -79,6 +79,14 @@ var whitespaceRegex = regexp.MustCompile(`\s+`)
 // response consistently formatted as markdown
 const answerFormatInstruction = " Format your entire response in markdown: use **bold** for key terms and important words, keep the same dash-separated sections as the questions, and separate each section with a blank line."
 
+// substitute replaces {{REF}}, {{WORD}}, and {{TRANS}} placeholders
+func substitute(tmpl, ref, word, trans string) string {
+	prompt := strings.ReplaceAll(tmpl, "{{REF}}", ref)
+	prompt = strings.ReplaceAll(prompt, "{{WORD}}", word)
+	prompt = strings.ReplaceAll(prompt, "{{TRANS}}", trans)
+	return prompt
+}
+
 // BuildPrompt substitutes {{REF}}, {{WORD}}, and {{TRANS}} placeholders and
 // collapses all whitespace to single spaces (matching bible-word.sh behavior)
 func (s *PromptStore) BuildPrompt(template, ref, word, trans string) (string, error) {
@@ -87,11 +95,21 @@ func (s *PromptStore) BuildPrompt(template, ref, word, trans string) (string, er
 		return "", fmt.Errorf("no template '%s'. Available: %s", template, strings.Join(s.List(), ", "))
 	}
 
-	prompt := strings.ReplaceAll(tmpl, "{{REF}}", ref)
-	prompt = strings.ReplaceAll(prompt, "{{WORD}}", word)
-	prompt = strings.ReplaceAll(prompt, "{{TRANS}}", trans)
+	prompt := substitute(tmpl, ref, word, trans)
 
 	return whitespaceRegex.ReplaceAllString(strings.TrimSpace(prompt), " ") + answerFormatInstruction, nil
+}
+
+// BuildDisplayPrompt substitutes the same placeholders but preserves the
+// template's line breaks for human-readable display. No formatting
+// instruction is appended.
+func (s *PromptStore) BuildDisplayPrompt(template, ref, word, trans string) (string, error) {
+	tmpl, ok := s.templates[template]
+	if !ok {
+		return "", fmt.Errorf("no template '%s'. Available: %s", template, strings.Join(s.List(), ", "))
+	}
+
+	return strings.TrimSpace(substitute(tmpl, ref, word, trans)), nil
 }
 
 // templateLabels maps template names to user-friendly display names

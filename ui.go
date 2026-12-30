@@ -49,7 +49,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		<!-- Header -->
 		<div id="site-header" class="mb-6 flex items-baseline gap-x-3 gap-y-1 flex-wrap">
 			<h1 class="text-2xl font-bold">Bible Word Study</h1>
-			<p class="text-slate-400 text-sm">Research any word in any Bible verse — English, Hebrew, or Greek.</p>
+			<p class="text-slate-400 text-sm">Any word in any Bible verse — English, Hebrew, or Greek.</p>
 		</div>
 
 		<!-- Form -->
@@ -75,7 +75,7 @@ const htmlTemplate = `<!DOCTYPE html>
 						<ul id="ref-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-slate-800 border border-slate-600 rounded-lg shadow-xl max-h-60 overflow-y-auto"></ul>
 					</div>
 					<div>
-						<label for="word" class="block text-sm font-medium text-slate-300 mb-1">Word</label>
+						<label for="word" class="block text-sm font-medium text-slate-300 mb-1">English word</label>
 						<input type="text" id="word" name="word" required placeholder='e.g. delivered'
 							   class="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-100">
 					</div>
@@ -107,13 +107,13 @@ const htmlTemplate = `<!DOCTYPE html>
 					</div>
 				</details>
 				<div class="flex gap-3">
-					<button type="submit" id="submit-btn"
+					<button type="submit" id="google-btn"
 							class="flex-1 px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-						Ask Parallel
-					</button>
-					<button type="button" id="google-btn"
-							class="flex-1 px-6 py-3 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
 						Ask Google
+					</button>
+					<button type="submit" id="submit-btn"
+							class="flex-1 px-6 py-3 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+						Ask Parallel
 					</button>
 				</div>
 			</form>
@@ -241,6 +241,12 @@ const htmlTemplate = `<!DOCTYPE html>
 
 		form.addEventListener('submit', async (e) => {
 			e.preventDefault();
+			// Ask Google is the first submit button, so it is also the
+			// implicit target when Enter is pressed in a field.
+			if (e.submitter === googleBtn) {
+				await askGoogle();
+				return;
+			}
 			hideError();
 			result.classList.add('hidden');
 			loading.classList.remove('hidden');
@@ -271,8 +277,7 @@ const htmlTemplate = `<!DOCTYPE html>
 				const data = JSON.parse(text);
 
 				if (data.prompt) {
-					// Put each dash-separated prompt item on its own line for display
-					promptText.textContent = data.prompt.replace(/ - (?=[A-Z0-9])/g, '\n- ');
+					promptText.textContent = data.prompt;
 					promptSection.classList.remove('hidden');
 				} else {
 					promptSection.classList.add('hidden');
@@ -323,11 +328,12 @@ const htmlTemplate = `<!DOCTYPE html>
 
 		// "Ask Google" builds the same prompt (minus the Parallel formatting
 		// instruction) and opens it as a Google search in a new tab.
-		googleBtn.addEventListener('click', async () => {
+		async function askGoogle() {
 			hideError();
 			// Open the tab synchronously so popup blockers allow it, then
 			// navigate it once the prompt is built.
 			const win = window.open('about:blank', '_blank');
+			submitBtn.disabled = true;
 			googleBtn.disabled = true;
 			try {
 				const resp = await fetch('/api/v1/prompt', {
@@ -351,9 +357,10 @@ const htmlTemplate = `<!DOCTYPE html>
 				if (win) win.close();
 				showError(err.message);
 			} finally {
+				submitBtn.disabled = false;
 				googleBtn.disabled = false;
 			}
-		});
+		}
 
 		// ---------- Reference autocomplete + verse preview ----------
 		const refInput = document.getElementById('ref');
@@ -605,6 +612,11 @@ const htmlTemplate = `<!DOCTYPE html>
 				e.preventDefault();
 				chooseSuggestion(sugActive);
 			} else if (e.key === 'Escape') {
+				hideSuggestions();
+			} else if (e.key === 'Tab') {
+				// Hide before the browser picks the next tab stop: a scrollable
+				// dropdown is itself tabbable in Firefox, and hiding it during
+				// blur would drop focus on the document body instead.
 				hideSuggestions();
 			}
 		});

@@ -135,8 +135,13 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The response shows the prompt without the appended formatting
-	// instruction, which is an implementation detail of the API call.
-	displayPrompt := strings.TrimSuffix(prompt, answerFormatInstruction)
+	// instruction, which is an implementation detail of the API call, and
+	// with the template's original line breaks preserved for readability.
+	displayPrompt, err := prompts.BuildDisplayPrompt(req.Template, req.Ref, req.Word, req.Translation)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 
 	if !allowAsk(askCost[req.Effort]) {
 		http.Error(w, "Daily Parallel usage limit reached — try again tomorrow", http.StatusTooManyRequests)
