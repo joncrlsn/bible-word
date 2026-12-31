@@ -1,5 +1,5 @@
 In {{REF}} ({{TRANS}}), the English word "{{WORD}}" is rendered by a Greek word in the Septuagint (LXX):
-When you write a Greek or Hebrew word, always include the English transliteration in parentheses immediately following the word.
+When you write a Greek word, always include the English transliteration in parentheses immediately following the word.
 1. Uninflected Root Form
   * What is the uninflected Greek root (lexical form)?
   * Briefly, how is the root word phonetically pronounced in English?
