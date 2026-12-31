@@ -37,3 +37,6 @@ bible-word
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# vim swap files
+*.swp
