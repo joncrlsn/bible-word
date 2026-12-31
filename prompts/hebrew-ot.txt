@@ -1,4 +1,5 @@
 In {{REF}} ({{TRANS}}), regarding the Hebrew word translated in English as "{{WORD}}":
+When you write a Greek or Hebrew word, always include the English transliteration in parentheses immediately following the word.
 1. Uninflected Root Form
   * What is the uninflected Hebrew root (lexical form)?
   * What is the root's complete morphology and part of speech?

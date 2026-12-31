@@ -31,8 +31,8 @@ go.work.sum
 
 # API key file
 .parallel-api-key
-/server
-/bible-word
+server
+bible-word
 
 # Editor/IDE
 # .idea/

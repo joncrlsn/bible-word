@@ -134,6 +134,7 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	prompt += answerFormatInstruction
 	// The response shows the prompt without the appended formatting
 	// instruction, which is an implementation detail of the API call, and
 	// with the template's original line breaks preserved for readability.
@@ -186,7 +187,7 @@ func AskParallel(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 
 // GetPrompt handles POST /api/v1/prompt - builds the prompt from a template
 // without calling the AI, for use by the "search with Google" button. The
-// Parallel-specific formatting instruction is stripped from the response.
+// Parallel-specific formatting instruction is never added to this prompt.
 func GetPrompt(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 	var req AskRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -214,7 +215,7 @@ func GetPrompt(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{
-		"prompt": strings.TrimSuffix(prompt, answerFormatInstruction),
+		"prompt": prompt,
 	})
 }
 

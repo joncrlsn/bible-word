@@ -15,8 +15,8 @@ func TestBuildPrompt(t *testing.T) {
 	if !strings.Contains(prompt, "John 3:16") || !strings.Contains(prompt, "loved") || !strings.Contains(prompt, "WEB") {
 		t.Errorf("placeholders not substituted: %s", prompt)
 	}
-	if !strings.Contains(prompt, answerFormatInstruction) {
-		t.Error("format instruction missing")
+	if strings.Contains(prompt, answerFormatInstruction) {
+		t.Error("format instruction should not be in built prompt; AskParallel appends it")
 	}
 	if strings.Contains(prompt, "{{") {
 		t.Error("unsubstituted placeholder remains")

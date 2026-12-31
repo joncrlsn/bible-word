@@ -106,8 +106,8 @@ does on the command line.
   returns `{prompt, answer, answer_html, citations}` (raw mode returns
   `{prompt, raw}`)
 - `POST /api/v1/prompt` — same fields minus effort/raw; returns `{prompt}`
-  (formatting instruction stripped) without calling the AI. Used by the
-  "Ask Google" button.
+  without calling the AI and without the Parallel formatting instruction.
+  Used by the "Ask Google" button.
 - `GET /api/v1/bible-structure` — embedded book/chapter/verse structure for
   the reference picker (static per build, `Cache-Control: max-age=86400`)
 - `GET /api/v1/health` — health check
@@ -141,17 +141,18 @@ does on the command line.
 - **Reasoning effort and "Raw JSON response" are hidden by default**; they
   only appear when the URL contains `?debug` (e.g. `/?debug`). Default effort
   is `low`.
-- Two submit buttons sit side by side: **"Ask Parallel"** (calls
-  `/api/v1/ask`) and **"Ask Google"** (calls `/api/v1/prompt`, then opens
+- Two submit buttons sit side by side: **"Ask Google"** (left, primary
+  emerald style, implicit Enter target) calls `/api/v1/prompt`, then opens
   `https://www.google.com/search?udm=50&q=<url-encoded prompt>` in a new
   tab — `udm=50` selects Google's AI Mode; no Parallel formatting
-  instruction, no API cost). The tab is opened synchronously on click to
+  instruction, no API cost. **"Ask Parallel"** (right, secondary slate
+  style) calls `/api/v1/ask`. The tab is opened synchronously on click to
   avoid popup blockers, then navigated once the prompt is built.
 - The **exact prompt sent to the AI** is returned by the API and shown in a
-  collapsible "Prompt sent to AI" section (collapsed by default); the display
-  puts each `- ` prompt item on its own line. The appended formatting
-  instruction is stripped from the displayed prompt (it is still sent to
-  Parallel).
+  collapsible "Prompt sent to AI" section (collapsed by default). The display
+  version preserves the template's original line breaks; the Parallel-only
+  formatting instruction (appended by `AskParallel`, never part of
+  `BuildPrompt`) is not shown.
 - An **"About these prompts"** collapsible section lives inside the form card
   (below the fields, above the Ask button) explaining what the prompts ask
   and expanding lexicon names (BDAG, LEH, HALOT, BDB, Strong's, Thayer's).
@@ -163,9 +164,10 @@ does on the command line.
   Apocrypha/LXX books (Tobit, Maccabees, etc.).
 - **Prompt templates use `- ` dash items** instead of `1.` numbering, name
   lexicons by full title at first mention (BDAG, LEH, HALOT, BDB, Strong's,
-  Thayer's, OED), and a formatting instruction is appended to every built
-  prompt asking for markdown with bold key terms and blank-line-separated
-  sections.
+  Thayer's, OED). A formatting instruction is appended only to prompts sent
+  to Parallel (`answerFormatInstruction` in `prompts.go`), asking for
+  markdown with `## ` section headings, `- ` answer bullets, bold key terms,
+  and blank-line-separated sections.
 - **Post-processing guarantees section spacing**: `[n]` citation markers are
   stripped, line-start numbered items (`1.`/`1)`) are rewritten to `- `
   bullets (inline prose like "verse 1." is untouched), and a blank line is

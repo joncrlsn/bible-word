@@ -75,9 +75,9 @@ func (s *PromptStore) List() []string {
 
 var whitespaceRegex = regexp.MustCompile(`\s+`)
 
-// answerFormatInstruction is appended to every built prompt to keep the
-// response consistently formatted as markdown
-const answerFormatInstruction = " Format your entire response in markdown: use **bold** for key terms and important words, keep the same dash-separated sections as the questions, and separate each section with a blank line."
+// answerFormatInstruction is appended to every prompt sent to Parallel to
+// keep the response consistently formatted as markdown
+const answerFormatInstruction = " Format your entire response in markdown: render the three numbered sections as '## ' headings, answer each question as a '- ' bullet, use **bold** for key terms and important words, and separate each section with a blank line."
 
 // substitute replaces {{REF}}, {{WORD}}, and {{TRANS}} placeholders
 func substitute(tmpl, ref, word, trans string) string {
@@ -88,7 +88,9 @@ func substitute(tmpl, ref, word, trans string) string {
 }
 
 // BuildPrompt substitutes {{REF}}, {{WORD}}, and {{TRANS}} placeholders and
-// collapses all whitespace to single spaces (matching bible-word.sh behavior)
+// collapses all whitespace to single spaces (matching bible-word.sh behavior).
+// The Parallel formatting instruction is NOT included; callers that submit
+// to Parallel append answerFormatInstruction themselves.
 func (s *PromptStore) BuildPrompt(template, ref, word, trans string) (string, error) {
 	tmpl, ok := s.templates[template]
 	if !ok {
@@ -97,7 +99,7 @@ func (s *PromptStore) BuildPrompt(template, ref, word, trans string) (string, er
 
 	prompt := substitute(tmpl, ref, word, trans)
 
-	return whitespaceRegex.ReplaceAllString(strings.TrimSpace(prompt), " ") + answerFormatInstruction, nil
+	return whitespaceRegex.ReplaceAllString(strings.TrimSpace(prompt), " "), nil
 }
 
 // BuildDisplayPrompt substitutes the same placeholders but preserves the
