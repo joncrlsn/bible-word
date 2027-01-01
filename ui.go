@@ -110,11 +110,11 @@ const htmlTemplate = `<!DOCTYPE html>
 				<div class="flex gap-3">
 					<button type="submit" id="google-btn"
 							class="flex-1 px-6 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-						Ask Google
+						Ask Google AI
 					</button>
 					<button type="submit" id="submit-btn"
 							class="flex-1 px-6 py-3 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition touch-manipulation active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-						Ask Parallel
+						Ask Parallel AI
 					</button>
 				</div>
 			</form>

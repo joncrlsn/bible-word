@@ -107,7 +107,7 @@ does on the command line.
   `{prompt, raw}`)
 - `POST /api/v1/prompt` — same fields minus effort/raw; returns `{prompt}`
   without calling the AI and without the Parallel formatting instruction.
-  Used by the "Ask Google" button.
+  Used by the "Ask Google AI" button.
 - `GET /api/v1/bible-structure` — embedded book/chapter/verse structure for
   the reference picker (static per build, `Cache-Control: max-age=86400`)
 - `GET /api/v1/health` — health check
@@ -119,7 +119,7 @@ does on the command line.
   are weighted by approximate Parallel pricing: **low = 1, medium = 5,
   high = 15** — so the cap allows ~100 low-effort asks, ~20 medium, or
   ~6 high per day. Only validated requests consume quota. `/api/v1/prompt`
-  is exempt — it never calls Parallel, so Ask Google is unlimited.
+  is exempt — it never calls Parallel, so Ask Google AI is unlimited.
 - The counter is per-process, so it is only a true global limit because
   Cloud Run runs **`--max-instances=1`**. Brief overlap can occur during
   a deploy (old + new revisions), and restarts reset the count.
@@ -141,13 +141,13 @@ does on the command line.
 - **Reasoning effort and "Raw JSON response" are hidden by default**; they
   only appear when the URL contains `?debug` (e.g. `/?debug`). Default effort
   is `low`.
-- Two submit buttons sit side by side: **"Ask Google"** (left, primary
+- Two submit buttons sit side by side: **"Ask Google AI"** (left, primary
   emerald style, implicit Enter target) calls `/api/v1/prompt`, then opens
   `https://www.google.com/search?udm=50&q=<url-encoded prompt>` in a new
   tab — `udm=50` selects Google's AI Mode; no Parallel formatting
   instruction, no API cost. `GetPrompt` prepends a `Title: <ref> <word>`
   line so Google AI Mode titles the chat after it (visible under
-  myactivity.google.com → AI activity). **"Ask Parallel"** (right, secondary slate
+  myactivity.google.com → AI activity). **"Ask Parallel AI"** (right, secondary slate
   style) calls `/api/v1/ask`. The tab is opened synchronously on click to
   avoid popup blockers, then navigated once the prompt is built.
 - The **exact prompt sent to the AI** is returned by the API and shown in a
@@ -224,7 +224,7 @@ does on the command line.
   the error box, so fixing a validation error (e.g. switching templates)
   dismisses it immediately. Showing an error also hides the verse preview
   so an error and verse text never appear together.
-- **Loading/result visibility**: Ask Parallel swaps the button to a
+- **Loading/result visibility**: Ask Parallel AI swaps the button to a
   spinner + "Researching…", smooth-scrolls the spinner area into view,
   scrolls errors into view, and scrolls to the result on completion —
   the status area sits below the fold on smaller screens.
