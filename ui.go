@@ -75,7 +75,7 @@ const htmlTemplate = `<!DOCTYPE html>
 						<ul id="ref-suggestions" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-slate-800 border border-slate-600 rounded-lg shadow-xl max-h-60 overflow-y-auto"></ul>
 					</div>
 					<div>
-						<label for="word" class="block text-sm font-medium text-slate-300 mb-1">English word</label>
+						<label for="word" class="block text-sm font-medium text-slate-300 mb-1">English Word</label>
 						<input type="text" id="word" name="word" required placeholder='e.g. delivered'
 							   class="w-full px-4 py-2 bg-slate-950 border border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-600 text-slate-100">
 					</div>
