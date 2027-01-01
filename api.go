@@ -213,6 +213,9 @@ func GetPrompt(prompts *PromptStore, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Leading "Title = ..." line lets Google AI Mode title the chat after it
+	prompt = fmt.Sprintf("Title: %s %s\n\n%s", req.Ref, req.Word, prompt)
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{
 		"prompt": prompt,

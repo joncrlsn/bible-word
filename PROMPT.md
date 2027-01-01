@@ -145,7 +145,9 @@ does on the command line.
   emerald style, implicit Enter target) calls `/api/v1/prompt`, then opens
   `https://www.google.com/search?udm=50&q=<url-encoded prompt>` in a new
   tab — `udm=50` selects Google's AI Mode; no Parallel formatting
-  instruction, no API cost. **"Ask Parallel"** (right, secondary slate
+  instruction, no API cost. `GetPrompt` prepends a `Title: <ref> <word>`
+  line so Google AI Mode titles the chat after it (visible under
+  myactivity.google.com → AI activity). **"Ask Parallel"** (right, secondary slate
   style) calls `/api/v1/ask`. The tab is opened synchronously on click to
   avoid popup blockers, then navigated once the prompt is built.
 - The **exact prompt sent to the AI** is returned by the API and shown in a
