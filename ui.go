@@ -32,6 +32,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		#answer-text h2 { font-size: 1.25em; }
 		#answer-text h3 { font-size: 1.1em; }
 		#answer-text hr { border-color: #334155; margin: 1em 0; }
+		#ref-suggestions li { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
 		#print-summary { font-size: 0.9em; color: #94a3b8; margin-bottom: 1em; }
 		@media print {
 			body.has-result #site-header, body.has-result #form-card, body.has-result #loading,
@@ -540,10 +541,17 @@ const htmlTemplate = `<!DOCTYPE html>
 				li.className = suggestionClass(s, i);
 				li.textContent = s.label;
 				if (!s.notice) {
-					li.addEventListener('pointerdown', (e) => {
+					// iOS Safari can still move focus on tap even when
+					// pointerdown is prevented, so cover touchstart and
+					// click too. chooseSuggestion empties sugItems, making
+					// repeat firings harmless no-ops.
+					const pick = (e) => {
 						e.preventDefault();
 						chooseSuggestion(i);
-					});
+					};
+					li.addEventListener('pointerdown', pick);
+					li.addEventListener('touchstart', pick, { passive: false });
+					li.addEventListener('click', pick);
 					li.addEventListener('mouseenter', () => {
 						sugActive = i;
 						paintSuggestions();
