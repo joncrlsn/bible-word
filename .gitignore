@@ -40,3 +40,7 @@ bible-word
 
 # vim swap files
 *.swp
+
+# Python bytecode
+__pycache__/
+*.pyc
