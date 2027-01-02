@@ -283,7 +283,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		}
 
 		function resultSummary(meta) {
-			return 'Word study of "' + meta.word + '" in ' + meta.ref + ' (' + meta.translation + ') — ' + meta.templateLabel + ' prompt.';
+			return 'Word study of "' + meta.word + '" in ' + meta.ref + ' (' + meta.translation + ') — ' + meta.templateLabel + '.';
 		}
 
 		function renderResult(data, meta, sourceNote) {

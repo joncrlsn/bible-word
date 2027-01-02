@@ -229,7 +229,7 @@ does on the command line.
   scrolls errors into view, and scrolls to the result on completion —
   the status area sits below the fold on smaller screens.
 - **Print behavior**: a print-only one-line summary reads like a sentence —
-  `Word study of "loved" in John 3:16 (KJV) — Greek NT prompt.` — and
+  `Word study of "loved" in John 3:16 (KJV) — Greek NT.` — and
   `@media print` rules hide the header, form card, prompt/raw details, and
   sources. The hiding only applies after a query (`body.has-result`), so
   printing before the first Ask still shows the normal page. The form fields
