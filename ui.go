@@ -199,6 +199,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		const templateSelect = document.getElementById('template');
 		const googleBtn = document.getElementById('google-btn');
 		const submitBtnHtml = submitBtn.innerHTML;
+		const debugMode = new URLSearchParams(location.search).has('debug');
 		const printSummary = document.getElementById('print-summary');
 		const resultBadge = document.getElementById('result-badge');
 		const historyCount = document.getElementById('history-count');
@@ -287,7 +288,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		}
 
 		function renderResult(data, meta, sourceNote) {
-			if (data.prompt) {
+			if (debugMode && data.prompt) {
 				promptText.textContent = data.prompt;
 				promptSection.classList.remove('hidden');
 			} else {
@@ -1184,8 +1185,8 @@ const htmlTemplate = `<!DOCTYPE html>
 		historyEntries = loadHistoryEntries();
 		renderHistory();
 
-		// Show debug-only options (reasoning effort, raw response) with ?debug in the URL
-		if (new URLSearchParams(location.search).has('debug')) {
+		// Show debug-only options (reasoning effort, raw response, prompt) with ?debug in the URL
+		if (debugMode) {
 			document.getElementById('effort-field').classList.remove('hidden');
 			document.getElementById('raw-field').classList.remove('hidden');
 			document.getElementById('raw-field').classList.add('flex');

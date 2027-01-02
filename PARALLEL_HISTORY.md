@@ -97,7 +97,7 @@ Suggested entry actions:
 - A delete action removes that history entry.
 - A **Clear history** action removes all entries after confirmation.
 
-When a saved result is displayed, the result area should make clear that it came from history rather than from a new Parallel request. The saved prompt and sources should remain available through the existing result UI.
+When a saved result is displayed, the result area should make clear that it came from history rather than from a new Parallel request. Sources should remain available through the existing result UI, and the saved prompt should appear only in `?debug` mode like other fresh results.
 
 The history list should show the 10 most recent entries, newest first. Entries that can no longer be parsed should be ignored or removed during a storage migration/cleanup pass.
 
@@ -120,7 +120,7 @@ Test on the `feature/parallel-history` branch before merging:
 - successful Parallel request adds a history entry
 - history survives page refresh and browser restart when storage is available
 - only the newest 10 entries are retained
-- clicking an entry displays the saved answer, prompt, and sources
+- clicking an entry displays the saved answer and sources, with the saved prompt shown only in `?debug` mode
 - **Load in form** restores all request fields
 - deleting one entry and clearing all entries works correctly
 - raw-mode responses are stored and displayed correctly without excessive storage use

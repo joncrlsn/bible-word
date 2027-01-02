@@ -138,9 +138,9 @@ does on the command line.
 - **Display order is fixed**: Greek NT, Hebrew OT, Greek OT (LXX), English
   (English last).
 - The translation field is labeled **"English Translation"**.
-- **Reasoning effort and "Raw JSON response" are hidden by default**; they
-  only appear when the URL contains `?debug` (e.g. `/?debug`). Default effort
-  is `low`.
+- **Reasoning effort, "Raw JSON response", and the "Prompt sent to AI"
+  section are hidden by default**; they only appear when the URL contains
+  `?debug` (e.g. `/?debug`). Default effort is `low`.
 - Two submit buttons sit side by side: **"Ask Google AI"** (left, primary
   emerald style, implicit Enter target) calls `/api/v1/prompt`, then opens
   `https://www.google.com/search?udm=50&q=<url-encoded prompt>` in a new
@@ -150,11 +150,11 @@ does on the command line.
   myactivity.google.com → AI activity). **"Ask Parallel AI"** (right, secondary slate
   style) calls `/api/v1/ask`. The tab is opened synchronously on click to
   avoid popup blockers, then navigated once the prompt is built.
-- The **exact prompt sent to the AI** is returned by the API and shown in a
-  collapsible "Prompt sent to AI" section (collapsed by default). The display
-  version preserves the template's original line breaks; the Parallel-only
-  formatting instruction (appended by `AskParallel`, never part of
-  `BuildPrompt`) is not shown.
+- In `?debug` mode, the **exact prompt sent to the AI** is returned by the
+  API and shown in a collapsible "Prompt sent to AI" section (collapsed by
+  default). The display version preserves the template's original line
+  breaks; the Parallel-only formatting instruction (appended by
+  `AskParallel`, never part of `BuildPrompt`) is not shown.
 - An **"About these prompts"** collapsible section lives inside the form card
   (below the fields, above the Ask button) explaining what the prompts ask
   and expanding lexicon names (BDAG, LEH, HALOT, BDB, Strong's, Thayer's).
@@ -203,6 +203,13 @@ does on the command line.
     produce a non-selectable notice in the dropdown (e.g. `"Numbers" is an
     Old Testament book — the Greek NT prompt covers New Testament books
     only`), and arrow-key nav skips notices.
+  - **iOS tap handling**: suggestion items handle `pointerdown`,
+    `touchstart` (non-passive), and `click` with `preventDefault`, and CSS
+    sets `-webkit-tap-highlight-color: transparent`, `user-select: none`,
+    and `touch-action: manipulation`. This keeps iOS Safari from moving
+    focus to the Word field when a suggestion is tapped; `chooseSuggestion`
+    refocuses the Reference input for continued chapter/verse typing.
+    Verified on a real iPhone.
   - **Verse preview** fetches `https://bible-api.com/data/{translation}/
     {BOOK_ID}/{chapter}` directly from the browser (CORS-open, no key,
     no server proxy). Supports `Book C`, `C:V`, `C:V-V2`, cross-chapter
