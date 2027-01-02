@@ -35,8 +35,8 @@ const htmlTemplate = `<!DOCTYPE html>
 		#ref-suggestions li { -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
 		#print-summary { font-size: 0.9em; color: #94a3b8; margin-bottom: 1em; }
 		@media print {
-			body.has-result #site-header, body.has-result #form-card, body.has-result #loading,
-			body.has-result #error-message, body.has-result #prompt-section,
+			body.has-result #site-header, body.has-result #form-card, body.has-result #history-card,
+			body.has-result #loading, body.has-result #error-message, body.has-result #prompt-section,
 			body.has-result #raw-section, body.has-result #sources-section { display: none !important; }
 			#print-summary { font-weight: 600; color: #000; }
 			body { background: #fff; color: #000; }
@@ -117,7 +117,35 @@ const htmlTemplate = `<!DOCTYPE html>
 						Ask Parallel AI
 					</button>
 				</div>
+				<div class="flex justify-start">
+					<button type="button" id="clear-fields"
+							class="px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-300 transition">
+						Clear fields
+					</button>
+				</div>
 			</form>
+		</div>
+
+		<!-- Parallel AI History -->
+		<div id="history-card" class="bg-slate-900 rounded-lg shadow-lg p-6 mb-6 border border-slate-700">
+			<details id="history-details">
+				<summary class="flex items-center justify-between cursor-pointer text-sm font-medium text-slate-300 hover:text-slate-100 select-none">
+					<span>Parallel AI History <span id="history-count" class="ml-1 text-xs text-slate-500"></span></span>
+					<span class="text-slate-500">&#9662;</span>
+				</summary>
+				<div class="mt-4 border-t border-slate-700 pt-4">
+					<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+						<p class="text-xs text-slate-500">Saved in this browser only — no account or server storage.</p>
+						<button type="button" id="history-clear"
+								class="px-3 py-1.5 text-xs font-medium text-slate-300 bg-slate-800 border border-slate-600 rounded-lg hover:bg-slate-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+							Clear history
+						</button>
+					</div>
+					<p id="history-unavailable" class="hidden mt-3 text-xs text-amber-300">Browser storage is unavailable, so Parallel AI history cannot be saved or shown.</p>
+					<p id="history-empty" class="mt-3 text-sm text-slate-500">No Parallel AI history yet.</p>
+					<ul id="history-list" class="mt-3 space-y-2"></ul>
+				</div>
+			</details>
 		</div>
 
 		<!-- Loading State -->
@@ -134,6 +162,7 @@ const htmlTemplate = `<!DOCTYPE html>
 		<!-- Result -->
 		<div id="result" class="hidden">
 			<div class="bg-slate-900 rounded-lg shadow-lg p-6 border border-slate-700">
+				<div id="result-badge" class="hidden mb-3 inline-block rounded border border-sky-500/40 bg-sky-950/60 px-3 py-1 text-xs font-medium text-sky-200"></div>
 				<!-- Print-only summary of the query -->
 				<div id="print-summary"></div>
 				<details id="prompt-section" class="mb-4 hidden">
@@ -170,6 +199,13 @@ const htmlTemplate = `<!DOCTYPE html>
 		const templateSelect = document.getElementById('template');
 		const googleBtn = document.getElementById('google-btn');
 		const submitBtnHtml = submitBtn.innerHTML;
+		const printSummary = document.getElementById('print-summary');
+		const resultBadge = document.getElementById('result-badge');
+		const historyCount = document.getElementById('history-count');
+		const historyClearBtn = document.getElementById('history-clear');
+		const historyEmpty = document.getElementById('history-empty');
+		const historyList = document.getElementById('history-list');
+		const historyUnavailable = document.getElementById('history-unavailable');
 
 		function showError(msg) {
 			errorText.textContent = msg;
@@ -186,14 +222,16 @@ const htmlTemplate = `<!DOCTYPE html>
 		const FORM_KEY = 'bible-word-form';
 
 		function saveForm() {
-			localStorage.setItem(FORM_KEY, JSON.stringify({
-				template: templateSelect.value,
-				ref: document.getElementById('ref').value,
-				word: document.getElementById('word').value,
-				translation: document.getElementById('translation').value,
-				effort: document.getElementById('effort').value,
-				raw: document.getElementById('raw').checked
-			}));
+			try {
+				localStorage.setItem(FORM_KEY, JSON.stringify({
+					template: templateSelect.value,
+					ref: document.getElementById('ref').value,
+					word: document.getElementById('word').value,
+					translation: document.getElementById('translation').value,
+					effort: document.getElementById('effort').value,
+					raw: document.getElementById('raw').checked
+				}));
+			} catch (e) { }
 		}
 
 		function restoreForm() {
@@ -209,6 +247,328 @@ const htmlTemplate = `<!DOCTYPE html>
 			if (saved.effort) document.getElementById('effort').value = saved.effort;
 			if (saved.raw) document.getElementById('raw').checked = true;
 		}
+
+		function clearFields() {
+			hideError();
+			document.getElementById('ref').value = '';
+			document.getElementById('word').value = '';
+			document.getElementById('translation').value = 'KJV';
+			hideSuggestions();
+			hidePreview();
+			saveForm();
+		}
+
+		document.getElementById('clear-fields').addEventListener('click', clearFields);
+
+		function renderSources(citations) {
+			sourcesList.innerHTML = '';
+			const usable = (Array.isArray(citations) ? citations : []).filter(c =>
+				c && typeof c.url === 'string' && c.url);
+			for (const c of usable) {
+				const li = document.createElement('li');
+				const a = document.createElement('a');
+				a.href = c.url;
+				a.target = '_blank';
+				a.rel = 'noopener';
+				a.className = 'text-emerald-400 hover:text-emerald-300 underline break-all';
+				a.textContent = typeof c.title === 'string' && c.title ? c.title : c.url;
+				li.appendChild(a);
+				sourcesList.appendChild(li);
+			}
+			sourcesSection.classList.toggle('hidden', usable.length === 0);
+		}
+
+		function resultSummary(meta) {
+			return 'Word study of "' + meta.word + '" in ' + meta.ref + ' (' + meta.translation + ') — ' + meta.templateLabel + ' prompt.';
+		}
+
+		function renderResult(data, meta, sourceNote) {
+			if (data.prompt) {
+				promptText.textContent = data.prompt;
+				promptSection.classList.remove('hidden');
+			} else {
+				promptSection.classList.add('hidden');
+			}
+
+			if (meta.raw) {
+				answerText.textContent = '';
+				sourcesSection.classList.add('hidden');
+				rawJson.textContent = JSON.stringify(data.raw !== undefined ? data.raw : data, null, 2);
+				rawSection.classList.remove('hidden');
+			} else {
+				if (data.answer_html) {
+					answerText.innerHTML = data.answer_html;
+				} else {
+					answerText.textContent = data.answer || '';
+				}
+				rawSection.classList.add('hidden');
+				renderSources(data.citations);
+			}
+
+			if (sourceNote) {
+				resultBadge.textContent = sourceNote;
+				resultBadge.classList.remove('hidden');
+			} else {
+				resultBadge.classList.add('hidden');
+			}
+
+			printSummary.textContent = resultSummary(meta);
+			result.classList.remove('hidden');
+			document.body.classList.add('has-result');
+			result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+
+		// ---------- Parallel AI history ----------
+
+		const HISTORY_KEY = 'bible-word-parallel-history-v1';
+		const HISTORY_LIMIT = 10;
+		const MAX_CITATIONS = 100;
+		let historyEntries = [];
+		let historyStorageOk = null;
+
+		function historyStorageAvailable() {
+			if (historyStorageOk !== null) return historyStorageOk;
+			try {
+				const testKey = HISTORY_KEY + '-test';
+				localStorage.setItem(testKey, '1');
+				localStorage.removeItem(testKey);
+				historyStorageOk = true;
+			} catch (e) {
+				historyStorageOk = false;
+			}
+			return historyStorageOk;
+		}
+
+		function isQuotaError(e) {
+			return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+		}
+
+		function cleanCitations(citations) {
+			if (!Array.isArray(citations)) return [];
+			return citations
+				.filter(c => c && typeof c === 'object' && typeof c.url === 'string' && c.url)
+				.map(c => ({
+					title: typeof c.title === 'string' && c.title ? c.title : c.url,
+					url: c.url
+				}))
+				.slice(0, MAX_CITATIONS);
+		}
+
+		function isHistoryEntry(e) {
+			return !!e && typeof e === 'object' &&
+				typeof e.id === 'string' && e.id !== '' &&
+				typeof e.createdAt === 'string' &&
+				typeof e.template === 'string' &&
+				typeof e.ref === 'string' &&
+				typeof e.word === 'string';
+		}
+
+		function normalizeHistoryEntry(e) {
+			return {
+				id: e.id,
+				createdAt: e.createdAt,
+				template: e.template,
+				templateLabel: typeof e.templateLabel === 'string' && e.templateLabel ? e.templateLabel : e.template,
+				ref: e.ref,
+				word: e.word,
+				translation: typeof e.translation === 'string' && e.translation ? e.translation : 'KJV',
+				effort: e.effort === 'medium' || e.effort === 'high' ? e.effort : 'low',
+				raw: !!e.raw,
+				prompt: typeof e.prompt === 'string' ? e.prompt : '',
+				answer: typeof e.answer === 'string' ? e.answer : '',
+				answer_html: typeof e.answer_html === 'string' ? e.answer_html : '',
+				citations: cleanCitations(e.citations),
+				raw_response: e.raw ? (e.raw_response === undefined ? null : e.raw_response) : null
+			};
+		}
+
+		function loadHistoryEntries() {
+			if (!historyStorageAvailable()) return [];
+			try {
+				const raw = localStorage.getItem(HISTORY_KEY);
+				if (!raw) return [];
+				const data = JSON.parse(raw);
+				const list = Array.isArray(data) ? data : (data && Array.isArray(data.entries) ? data.entries : []);
+				return list.filter(isHistoryEntry).slice(0, HISTORY_LIMIT).map(normalizeHistoryEntry);
+			} catch (e) {
+				return [];
+			}
+		}
+
+		function persistHistory(entries) {
+			if (!historyStorageAvailable()) return false;
+			const trimmed = entries.slice(0, HISTORY_LIMIT);
+			const write = list => localStorage.setItem(HISTORY_KEY, JSON.stringify({ version: 1, entries: list }));
+			try {
+				write(trimmed);
+				historyEntries = trimmed;
+				return true;
+			} catch (e) {
+				if (!isQuotaError(e)) return false;
+			}
+			for (let n = trimmed.length - 1; n >= 0; n--) {
+				const candidate = trimmed.slice(0, n);
+				try {
+					write(candidate);
+					historyEntries = candidate;
+					return true;
+				} catch (e2) {
+					if (!isQuotaError(e2)) return false;
+				}
+			}
+			try { localStorage.removeItem(HISTORY_KEY); } catch (e3) { }
+			historyEntries = [];
+			return false;
+		}
+
+		function historyTitle(entry) {
+			return entry.templateLabel + ' — ' + entry.ref + ' — ' + entry.word + ' (' + entry.translation + ')';
+		}
+
+		function historyDate(entry) {
+			const d = new Date(entry.createdAt);
+			return isNaN(d.getTime()) ? entry.createdAt : d.toLocaleString();
+		}
+
+		function renderHistory() {
+			const available = historyStorageAvailable();
+			const count = historyEntries.length;
+			historyCount.textContent = count ? '(' + count + ')' : '';
+			historyClearBtn.disabled = !available || count === 0;
+			historyUnavailable.classList.toggle('hidden', available);
+			historyEmpty.classList.toggle('hidden', !available || count > 0);
+			historyList.textContent = '';
+			for (const entry of historyEntries) {
+				const li = document.createElement('li');
+				li.className = 'rounded-lg border border-slate-700 bg-slate-950 p-3';
+
+				const top = document.createElement('div');
+				top.className = 'flex items-start justify-between gap-3';
+				const openBtn = document.createElement('button');
+				openBtn.type = 'button';
+				openBtn.className = 'history-open flex-1 min-w-0 text-left';
+				openBtn.dataset.id = entry.id;
+				const title = document.createElement('span');
+				title.className = 'block text-sm font-medium text-slate-100 break-words';
+				title.textContent = historyTitle(entry);
+				const saved = document.createElement('span');
+				saved.className = 'block text-xs text-slate-500 mt-1';
+				saved.textContent = 'Saved ' + historyDate(entry);
+				openBtn.appendChild(title);
+				openBtn.appendChild(saved);
+				const deleteBtn = document.createElement('button');
+				deleteBtn.type = 'button';
+				deleteBtn.className = 'history-delete shrink-0 px-2 py-1 text-xs font-medium text-slate-400 hover:text-red-300 border border-slate-700 rounded transition';
+				deleteBtn.dataset.id = entry.id;
+				deleteBtn.textContent = 'Delete';
+				deleteBtn.setAttribute('aria-label', 'Delete ' + historyTitle(entry));
+				top.appendChild(openBtn);
+				top.appendChild(deleteBtn);
+
+				const formBtn = document.createElement('button');
+				formBtn.type = 'button';
+				formBtn.className = 'history-form mt-2 px-2 py-1 text-xs font-medium text-slate-400 hover:text-slate-200 border border-slate-700 rounded transition';
+				formBtn.dataset.id = entry.id;
+				formBtn.textContent = 'Load in form';
+
+				li.appendChild(top);
+				li.appendChild(formBtn);
+				historyList.appendChild(li);
+			}
+		}
+
+		function historyResponse(entry) {
+			if (entry.raw) {
+				return {
+					prompt: entry.prompt,
+					raw: entry.raw_response !== null && entry.raw_response !== undefined ? entry.raw_response : {}
+				};
+			}
+			return {
+				prompt: entry.prompt,
+				answer: entry.answer,
+				answer_html: entry.answer_html,
+				citations: entry.citations
+			};
+		}
+
+		function addHistoryEntry(payload, data, promptLabel) {
+			const entry = normalizeHistoryEntry({
+				id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
+				createdAt: new Date().toISOString(),
+				template: payload.template,
+				templateLabel: promptLabel,
+				ref: payload.ref,
+				word: payload.word,
+				translation: payload.translation,
+				effort: payload.effort,
+				raw: payload.raw,
+				prompt: data.prompt || '',
+				answer: data.answer || '',
+				answer_html: data.answer_html || '',
+				citations: cleanCitations(data.citations),
+				raw_response: payload.raw ? (data.raw !== undefined ? data.raw : data) : null
+			});
+			historyEntries = [entry].concat(historyEntries.filter(e => e.id !== entry.id)).slice(0, HISTORY_LIMIT);
+			persistHistory(historyEntries);
+			renderHistory();
+		}
+
+		function openHistoryEntry(id) {
+			const entry = historyEntries.find(e => e.id === id);
+			if (!entry) return;
+			hideError();
+			renderResult(historyResponse(entry), entry, 'From Parallel AI history · saved ' + historyDate(entry));
+		}
+
+		function loadHistoryForm(entry) {
+			hideError();
+			const templateOk = [...templateSelect.options].some(o => o.value === entry.template);
+			if (templateOk) templateSelect.value = entry.template;
+			document.getElementById('ref').value = entry.ref || '';
+			document.getElementById('word').value = entry.word || '';
+			document.getElementById('translation').value = entry.translation || 'KJV';
+			document.getElementById('effort').value = entry.effort || 'low';
+			document.getElementById('raw').checked = !!entry.raw;
+			saveForm();
+			updateSuggestions();
+			schedulePreview(50);
+			document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+			if (!templateOk) {
+				showError('The saved prompt template is no longer available; other fields were restored.');
+			}
+		}
+
+		function deleteHistoryEntry(id) {
+			historyEntries = historyEntries.filter(e => e.id !== id);
+			persistHistory(historyEntries);
+			renderHistory();
+		}
+
+		function clearHistory() {
+			if (!historyEntries.length) return;
+			if (!confirm('Clear all Parallel AI history from this browser?')) return;
+			historyEntries = [];
+			persistHistory(historyEntries);
+			renderHistory();
+		}
+
+		historyClearBtn.addEventListener('click', clearHistory);
+		historyList.addEventListener('click', (e) => {
+			const openBtn = e.target.closest('.history-open');
+			if (openBtn) {
+				openHistoryEntry(openBtn.dataset.id);
+				return;
+			}
+			const formBtn = e.target.closest('.history-form');
+			if (formBtn) {
+				const entry = historyEntries.find(x => x.id === formBtn.dataset.id);
+				if (entry) loadHistoryForm(entry);
+				return;
+			}
+			const deleteBtn = e.target.closest('.history-delete');
+			if (deleteBtn) deleteHistoryEntry(deleteBtn.dataset.id);
+		});
 
 		async function loadTemplates() {
 			try {
@@ -260,8 +620,6 @@ const htmlTemplate = `<!DOCTYPE html>
 
 			const promptLabel = templateSelect.options[templateSelect.selectedIndex].textContent;
 			saveForm();
-			document.getElementById('print-summary').textContent =
-				'Word study of "' + payload.word + '" in ' + payload.ref + ' (' + payload.translation + ') — ' + promptLabel + ' prompt.';
 
 			try {
 				const resp = await fetch('/api/v1/ask', {
@@ -277,46 +635,18 @@ const htmlTemplate = `<!DOCTYPE html>
 
 				const data = JSON.parse(text);
 
-				if (data.prompt) {
-					promptText.textContent = data.prompt;
-					promptSection.classList.remove('hidden');
-				} else {
-					promptSection.classList.add('hidden');
+				try {
+					addHistoryEntry(payload, data, promptLabel);
+				} catch (historyErr) {
+					// History is best-effort and must not break a successful search.
 				}
-
-				if (payload.raw) {
-					answerText.textContent = '';
-					sourcesSection.classList.add('hidden');
-					rawJson.textContent = JSON.stringify(data.raw !== undefined ? data.raw : data, null, 2);
-					rawSection.classList.remove('hidden');
-				} else {
-					if (data.answer_html) {
-						answerText.innerHTML = data.answer_html;
-					} else {
-						answerText.textContent = data.answer || '';
-					}
-					rawSection.classList.add('hidden');
-					if (data.citations && data.citations.length) {
-						sourcesList.innerHTML = '';
-						for (const c of data.citations) {
-							const li = document.createElement('li');
-							const a = document.createElement('a');
-							a.href = c.url;
-							a.target = '_blank';
-							a.rel = 'noopener';
-							a.className = 'text-emerald-400 hover:text-emerald-300 underline break-all';
-							a.textContent = c.title || c.url;
-							li.appendChild(a);
-							sourcesList.appendChild(li);
-						}
-						sourcesSection.classList.remove('hidden');
-					} else {
-						sourcesSection.classList.add('hidden');
-					}
-				}
-				result.classList.remove('hidden');
-				document.body.classList.add('has-result');
-				result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+				renderResult(data, {
+					templateLabel: promptLabel,
+					ref: payload.ref,
+					word: payload.word,
+					translation: payload.translation,
+					raw: payload.raw
+				}, '');
 			} catch (err) {
 				showError(err.message);
 			} finally {
@@ -846,6 +1176,9 @@ const htmlTemplate = `<!DOCTYPE html>
 			previewCaption.classList.add('text-slate-500');
 			previewEl.classList.remove('hidden');
 		}
+
+		historyEntries = loadHistoryEntries();
+		renderHistory();
 
 		// Show debug-only options (reasoning effort, raw response) with ?debug in the URL
 		if (new URLSearchParams(location.search).has('debug')) {
