@@ -255,6 +255,10 @@ const htmlTemplate = `<!DOCTYPE html>
 			document.getElementById('translation').value = 'KJV';
 			hideSuggestions();
 			hidePreview();
+			if ([...templateSelect.options].some(o => o.value === 'greek-nt')) {
+				templateSelect.value = 'greek-nt';
+				templateSelect.dispatchEvent(new Event('change'));
+			}
 			saveForm();
 		}
 
